@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>크레딧노트 데일리 대시보드 v8 - 2026년 5월</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #2563eb;
+    --blue-light: #3b82f6;
+    --blue-bg: #eff6ff;
+    --blue-range: #bfdbfe;
+    --orange: #f97316;
+    --orange-bg: #fff7ed;
+    --purple: #8b5cf6;
+    --purple-bg: #f5f3ff;
+    --green: #10b981;
+    --green-bg: #ecfdf5;
+    --navy: #0f172a;
+    --navy2: #1e293b;
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-400: #94a3b8;
+    --gray-500: #64748b;
+    --gray-700: #334155;
+    --gray-900: #0f172a;
+    --red: #ef4444;
+    --red-bg: #fef2f2;
+  }
+
+  body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-900);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .main-content {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px 20px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    padding: 24px;
+    animation: fadeInUp 0.4s ease both;
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gray-500);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--gray-200);
+  }
+
+  .date-nav-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    animation: fadeInUp 0.4s ease 0.05s both;
+  }
+
+  .view-tabs {
+    display: flex;
+    background: var(--gray-100);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .view-tab {
+    border: none;
+    background: transparent;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray-500);
+    cursor: pointer;
+    font-family: 'Pretendard', sans-serif;
+    transition: all 0.2s;
+  }
+  .view-tab.active {
+    background: #fff;
+    color: var(--blue);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  }
+  .view-tab:hover:not(.active) { color: var(--gray-700); }
+
+  .nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .nav-btn {
+    border: 1px solid var(--gray-200);
+    background: #fff;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gray-700);
+    cursor: pointer;
+    font-family: 'Pretendard', sans-serif;
+    transition: all 0.2s;
+    line-height: 1;
+  }
+  .nav-btn:hover { background: var(--gray-100); }
+  .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .nav-display {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gray-900);
+    min-width: 220px;
+    text-align: center;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .nav-display:hover {
+    background: var(--blue-bg);
+    border-color: var(--blue-light);
+    color: var(--blue);
+  }
+  .nav-display.range-active {
+    background: var(--blue-bg);
+    border-color: var(--blue-light);
+    color: var(--blue);
+  }
+
+  /* Calendar */
+  .cal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0,0,0,0.15);
+  }
+  .cal-overlay.open { display: block; }
+
+  .cal-popup {
+    position: fixed;
+    z-index: 201;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+    padding: 20px;
+    width: 320px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    animation: fadeInUp 0.2s ease both;
+  }
+
+  .cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .cal-title { font-size: 15px; font-weight: 700; color: var(--gray-900); }
+
+  .cal-close {
+    border: none;
+    background: var(--gray-100);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Pretendard', sans-serif;
+    color: var(--gray-500);
+  }
+  .cal-close:hover { background: var(--gray-200); }
+
+  .cal-hint {
+    font-size: 11px;
+    color: var(--gray-400);
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .cal-dow-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 4px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gray-400);
+    padding: 4px 0;
+    letter-spacing: 0.03em;
+  }
+  .cal-dow:first-child { color: #ef4444; }
+  .cal-dow:last-child  { color: var(--blue); }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+
+  .cal-day {
+    text-align: center;
+    padding: 6px 2px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gray-700);
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+  .cal-day:hover { background: var(--blue-bg); color: var(--blue); }
+  .cal-day.empty { cursor: default; }
+  .cal-day.empty:hover { background: transparent; color: var(--gray-700); }
+  .cal-day.today { background: var(--gray-100); border-color: var(--gray-300); font-weight: 700; }
+  .cal-day.range-start, .cal-day.range-end {
+    background: var(--blue) !important;
+    color: #fff !important;
+    font-weight: 700;
+  }
+  .cal-day.range-mid {
+    background: var(--blue-range);
+    color: var(--blue);
+    border-radius: 0;
+  }
+  .cal-day.selected { background: var(--blue); color: #fff !important; font-weight: 700; }
+  .cal-day.no-data { color: var(--gray-300); cursor: default; }
+  .cal-day.no-data:hover { background: transparent; color: var(--gray-300); }
+  .cal-day.sunday { color: #ef4444; }
+  .cal-day.saturday { color: var(--blue); }
+  .cal-day.range-start.sunday, .cal-day.range-end.sunday,
+  .cal-day.selected.sunday { color: #fff !important; }
+  .cal-day.range-start.saturday, .cal-day.range-end.saturday,
+  .cal-day.selected.saturday { color: #fff !important; }
+
+  .cal-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .cal-btn {
+    flex: 1;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Pretendard', sans-serif;
+    transition: all 0.2s;
+  }
+  .cal-btn-today { background: var(--gray-100); color: var(--gray-700); }
+  .cal-btn-today:hover { background: var(--gray-200); }
+  .cal-btn-confirm { background: var(--blue); color: #fff; }
+  .cal-btn-confirm:hover { background: var(--blue-light); }
+  .cal-btn-reset { background: var(--gray-100); color: var(--gray-500); }
+  .cal-btn-reset:hover { background: var(--gray-200); }
+
+  /* KPI Strip */
+  .kpi-strip {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    animation: fadeInUp 0.4s ease 0.08s both;
+  }
+
+  .kpi-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 8px 14px;
+    flex: 1;
+    min-width: 180px;
+  }
+
+  .kpi-chip .chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .kpi-chip .chip-inner { display: flex; flex-direction: column; gap: 1px; }
+  .kpi-chip .chip-label { font-size: 10px; color: var(--gray-400); font-weight: 600; letter-spacing: 0.03em; }
+  .kpi-chip .chip-value { font-size: 14px; font-weight: 700; color: var(--gray-900); white-space: nowrap; }
+  .kpi-chip .chip-sub { font-size: 10px; color: var(--gray-400); font-weight: 500; }
+
+  /* Hero */
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 20px; }
+  .hero-metric { display: flex; flex-direction: column; gap: 4px; }
+  .hero-metric .metric-label { font-size: 12px; font-weight: 600; color: var(--gray-500); letter-spacing: 0.04em; }
+  .hero-metric .metric-main { font-size: 38px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+  .hero-metric .metric-sub { font-size: 13px; color: var(--gray-500); font-weight: 500; margin-top: 2px; }
+  .hero-metric.sales .metric-main { color: var(--blue); }
+  .hero-metric.count .metric-main { color: var(--orange); }
+
+  .comparison-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-top: 4px;
+  }
+  .comparison-badge.up   { background: var(--blue-bg); color: var(--blue); }
+  .comparison-badge.down { background: var(--red-bg);  color: var(--red); }
+  .comparison-badge.same { background: var(--gray-100); color: var(--gray-500); }
+
+  .hero-badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding-top: 16px; border-top: 1px solid var(--gray-100); }
+  .hero-badge { background: var(--gray-50); border-radius: 10px; padding: 10px 12px; border: 1px solid var(--gray-200); }
+  .hero-badge .badge-label { font-size: 10px; color: var(--gray-400); font-weight: 600; letter-spacing: 0.03em; margin-bottom: 4px; }
+  .hero-badge .badge-value { font-size: 14px; font-weight: 700; color: var(--gray-700); }
+  .hero-badge .badge-value.up     { color: var(--blue); }
+  .hero-badge .badge-value.green  { color: var(--green); }
+  .hero-badge .badge-value.orange { color: var(--orange); }
+  .hero-badge .badge-value.red    { color: var(--red); }
+
+  /* No Data */
+  .no-data-state { text-align: center; padding: 40px 20px; color: var(--gray-400); }
+  .no-data-state .no-data-icon { font-size: 40px; margin-bottom: 10px; }
+  .no-data-state .no-data-text { font-size: 14px; font-weight: 600; }
+  .no-data-state .no-data-sub  { font-size: 12px; margin-top: 4px; }
+
+  /* Chart */
+  .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .toggle-group { display: flex; background: var(--gray-100); border-radius: 8px; padding: 3px; gap: 2px; }
+  .toggle-btn {
+    border: none; background: transparent; padding: 5px 14px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; color: var(--gray-500); cursor: pointer;
+    font-family: 'Pretendard', sans-serif; transition: all 0.2s;
+  }
+  .toggle-btn.active { background: #fff; color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+  .toggle-btn:hover:not(.active) { color: var(--gray-700); }
+  .chart-container { position: relative; height: 280px; }
+  .chart-legend { display: flex; gap: 16px; margin-top: 12px; justify-content: center; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gray-500); font-weight: 500; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Detail Tables */
+  .two-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .detail-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    overflow: hidden;
+    animation: fadeInUp 0.4s ease 0.2s both;
+  }
+
+  .detail-card-header {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .detail-card-header.personal  { background: linear-gradient(135deg, #eff6ff, #dbeafe); }
+  .detail-card-header.corporate { background: linear-gradient(135deg, #f5f3ff, #ede9fe); }
+  .detail-card-header .dh-title { font-size: 14px; font-weight: 700; color: var(--gray-900); }
+  .detail-card-header .dh-meta  { font-size: 12px; font-weight: 600; color: var(--gray-500); }
+
+  .detail-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .detail-table th {
+    background: var(--gray-50); padding: 8px 12px; text-align: right;
+    font-weight: 600; color: var(--gray-500); font-size: 11px; border-bottom: 1px solid var(--gray-200);
+  }
+  .detail-table th:first-child { text-align: left; }
+  .detail-table td { padding: 7px 12px; text-align: right; color: var(--gray-700); border-bottom: 1px solid var(--gray-100); }
+  .detail-table td:first-child { text-align: left; color: var(--gray-900); font-weight: 500; }
+  .detail-table tr:last-child td { border-bottom: none; }
+
+  .detail-table tr.group-header td {
+    background: var(--gray-50);
+    font-size: 10px; font-weight: 700; color: var(--gray-400);
+    letter-spacing: 0.05em; padding: 5px 12px;
+    border-top: 1px solid var(--gray-200);
+  }
+
+  .detail-table tr.subtotal td {
+    background: #f8fafc; font-weight: 700; font-size: 11px; color: var(--gray-700);
+    border-top: 1px solid var(--gray-200); border-bottom: 2px solid var(--gray-200);
+  }
+
+  .detail-table tr.total-row td {
+    background: var(--navy); color: #fff; font-weight: 700; font-size: 12px;
+  }
+  .detail-table tr.total-row td:first-child { color: #fff; }
+
+  .tag {
+    display: inline-block; background: var(--gray-100); color: var(--gray-500);
+    font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 4px;
+    margin-left: 4px; vertical-align: middle;
+  }
+  .tag.blue   { background: var(--blue-bg);   color: var(--blue); }
+  .tag.orange { background: var(--orange-bg); color: var(--orange); }
+  .tag.purple { background: var(--purple-bg); color: var(--purple); }
+  .tag.green  { background: var(--green-bg);  color: var(--green); }
+  .tag.red    { background: var(--red-bg);    color: var(--red); }
+
+  /* Bottom Metrics */
+  .metrics-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .info-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .info-table th {
+    background: var(--gray-50); padding: 7px 10px; text-align: left;
+    font-weight: 600; color: var(--gray-500); font-size: 11px; border-bottom: 2px solid var(--gray-200);
+  }
+  .info-table th:not(:first-child) { text-align: center; }
+  .info-table td { padding: 7px 10px; border-bottom: 1px solid var(--gray-100); color: var(--gray-700); font-size: 12px; }
+  .info-table td:not(:first-child) { text-align: center; font-weight: 600; }
+  .info-table tr:last-child td { border-bottom: none; }
+
+  .status-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; }
+  .status-badge.normal  { background: var(--green-bg);  color: var(--green); }
+  .status-badge.fail    { background: var(--red-bg);    color: var(--red); }
+  .status-badge.monitor { background: var(--orange-bg); color: var(--orange); }
+  .status-badge.good    { background: var(--blue-bg);   color: var(--blue); }
+
+  /* Footer */
+  .footer {
+    text-align: center; padding: 20px; color: var(--gray-400); font-size: 12px; font-weight: 500;
+    border-top: 1px solid var(--gray-200); background: #fff; border-radius: 16px;
+    animation: fadeInUp 0.4s ease 0.3s both;
+  }
+
+  .text-muted { color: var(--gray-400); font-size: 11px; }
+  .num-blue   { color: var(--blue); }
+  .num-orange { color: var(--orange); }
+
+  /* ── Tooltip ── */
+  .ch-wrap { position: relative; display: inline-flex; align-items: center; gap: 3px; }
+  .ch-info {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #93c5fd; color: #1e3a8a;
+    font-size: 9px; font-weight: 700; cursor: default;
+    flex-shrink: 0; line-height: 1;
+    font-family: monospace;
+  }
+  .ch-tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    z-index: 300;
+    background: #1e293b;
+    color: #f1f5f9;
+    border-radius: 10px;
+    padding: 8px 12px;
+    min-width: 180px;
+    max-width: 240px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    pointer-events: none;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .ch-tooltip .tt-head {
+    color: #93c5fd; font-weight: 700; font-size: 11px; margin-bottom: 4px;
+    border-bottom: 1px solid #334155; padding-bottom: 3px;
+  }
+  .ch-tooltip ul { list-style: none; padding: 0; margin: 0; }
+  .ch-tooltip ul li::before { content: '• '; color: #64748b; }
+  .ch-wrap:hover .ch-tooltip { display: block; }
+
+  @media (max-width: 768px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero-metric .metric-main { font-size: 28px; }
+    .hero-badges { grid-template-columns: 1fr 1fr; }
+    .two-col-grid { grid-template-columns: 1fr; }
+    .metrics-bottom { grid-template-columns: 1fr; }
+    .main-content { padding: 12px 12px 32px; }
+    .date-nav-card { flex-wrap: wrap; gap: 12px; }
+    .kpi-strip { gap: 8px; padding: 12px 14px; }
+    .kpi-chip { min-width: 140px; }
+  }
+
+  @media (max-width: 480px) {
+    .hero-badges { grid-template-columns: 1fr 1fr; }
+    .kpi-chip { min-width: 120px; }
+    .kpi-chip .chip-value { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Calendar Overlay -->
+<div class="cal-overlay" id="cal-overlay" onclick="closeCalendar(event)"></div>
+<div class="cal-popup" id="cal-popup" style="display:none;">
+  <div class="cal-header">
+    <div class="cal-title">📅 2026년 5월</div>
+    <button class="cal-close" onclick="closeCalendarBtn()">닫기</button>
+  </div>
+  <div class="cal-hint" id="cal-hint">날짜를 클릭하면 시작일, 다시 클릭하면 종료일이 설정됩니다</div>
+  <div class="cal-dow-row">
+    <div class="cal-dow">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div>
+    <div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div>
+    <div class="cal-dow">토</div>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+  <div class="cal-actions">
+    <button class="cal-btn cal-btn-today" onclick="calToday()">오늘</button>
+    <button class="cal-btn cal-btn-reset" onclick="calReset()">초기화</button>
+    <button class="cal-btn cal-btn-confirm" onclick="calConfirm()">확인</button>
+  </div>
+</div>
+
+<div class="main-content">
+
+  <div class="date-nav-card">
+    <div class="view-tabs">
+      <button class="view-tab active" id="tab-daily"  onclick="setViewMode('daily')">일별</button>
+      <button class="view-tab"        id="tab-weekly" onclick="setViewMode('weekly')">주차별</button>
+    </div>
+    <div class="nav-controls">
+      <button class="nav-btn" id="nav-prev" onclick="navPrev()">&#8592;</button>
+      <div class="nav-display" id="nav-display" onclick="openCalendar()">2026-05-31 (일) 📅</div>
+      <button class="nav-btn" id="nav-next" onclick="navNext()">&#8594;</button>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-chip">
+      <div class="chip-dot" style="background:var(--blue);"></div>
+      <div class="chip-inner">
+        <div class="chip-label">5월 누적 매출</div>
+        <div class="chip-value">112,221,120원</div>
+      </div>
+    </div>
+    <div class="kpi-chip">
+      <div class="chip-dot" style="background:var(--orange);"></div>
+      <div class="chip-inner">
+        <div class="chip-label">5월 누적 발급건수</div>
+        <div class="chip-value">807건</div>
+      </div>
+    </div>
+    <div class="kpi-chip">
+      <div class="chip-dot" style="background:var(--purple);"></div>
+      <div class="chip-inner">
+        <div class="chip-label">누적 광고비</div>
+        <div class="chip-value">17,328,412원</div>
+        <div class="chip-sub">53.7% 소진</div>
+      </div>
+    </div>
+    <div class="kpi-chip">
+      <div class="chip-dot" style="background:var(--green);"></div>
+      <div class="chip-inner">
+        <div class="chip-label">누적 ROAS</div>
+        <div class="chip-value">6.48x</div>
+        <div class="chip-sub">법인 7일 발급 103건 → 장기전환 56건 (54.4%)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="hero-card" style="animation-delay:0.15s">
+    <div class="section-title" id="hero-title">당일 실적 요약 · 2026년 5월 31일</div>
+    <div id="hero-body"></div>
+  </div>
+
+  <div class="card" style="animation-delay:0.20s">
+    <div class="chart-header">
+      <div class="section-title" style="margin-bottom:0">5월 매출 추이</div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="btn-weekly" onclick="switchChart('weekly')">주차별</button>
+        <button class="toggle-btn"        id="btn-daily"  onclick="switchChart('daily')">일별</button>
+      </div>
+    </div>
+    <div class="chart-container">
+      <canvas id="salesChart"></canvas>
+    </div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#2563eb;"></div>개인</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6;"></div>법인</div>
+    </div>
+  </div>
+
+  <div class="two-col-grid" id="detail-tables"></div>
+
+  <div class="metrics-bottom">
+    <div class="card" id="card-signup" style="animation-delay:0.25s">
+      <div class="section-title" id="title-signup">📋 회원가입 현황</div>
+      <div id="section-signup"></div>
+    </div>
+    <div class="card" id="card-personal-instant" style="animation-delay:0.28s">
+      <div class="section-title" id="title-personal-instant">👤 즉시조회 현황</div>
+      <div id="section-personal-instant"></div>
+    </div>
+    <div class="card" id="card-corp-7day" style="animation-delay:0.31s">
+      <div class="section-title" id="title-corp-7day">🏢 법인 · 7일 상품 현황</div>
+      <div id="section-corp-7day"></div>
+    </div>
+    <div class="card" id="card-reissue" style="animation-delay:0.34s">
+      <div class="section-title" id="title-reissue">🔄 재발급 현황</div>
+      <div id="section-reissue"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    🤖 자동 생성 · 2026년 5월 누적 기준 · 807건 / 112,221,120원
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════
+
+const DAY_DATA = {
+  '2026-05-01': { total:462000,   personal:462000,   corp:0,       pCnt:4,  cCnt:0,  pNew:4,  pRepay:0, cNew:0, cRepay:0, adcost:null },
+  '2026-05-02': { total:286000,   personal:286000,   corp:0,       pCnt:3,  cCnt:0,  pNew:3,  pRepay:0, cNew:0, cRepay:0, adcost:null },
+  '2026-05-03': { total:181500,   personal:181500,   corp:0,       pCnt:1,  cCnt:0,  pNew:1,  pRepay:0, cNew:0, cRepay:0, adcost:null },
+  '2026-05-04': { total:0,        personal:0,        corp:0,       pCnt:0,  cCnt:0,  pNew:0,  pRepay:0, cNew:0, cRepay:0, adcost:null },
+  '2026-05-05': { total:3086820,  personal:2673000,  corp:413820,  pCnt:9,  cCnt:3,  pNew:9,  pRepay:0, cNew:3, cRepay:0, adcost:null },
+  '2026-05-06': { total:813120,   personal:726000,   corp:87120,   pCnt:4,  cCnt:1,  pNew:4,  pRepay:0, cNew:1, cRepay:0, adcost:null },
+  '2026-05-07': { total:5853430,  personal:3979250,  corp:1874180, pCnt:20, cCnt:8,  pNew:20, pRepay:0, cNew:8, cRepay:0, adcost:null },
+  '2026-05-08': { total:8512570,  personal:3726250,  corp:4786320, pCnt:18, cCnt:22, pNew:18, pRepay:0, cNew:22,cRepay:0, adcost:null },
+  '2026-05-09': { total:6685910,  personal:4606250,  corp:2079660, pCnt:23, cCnt:10, pNew:23, pRepay:0, cNew:10,cRepay:0, adcost:null },
+  '2026-05-10': { total:286000,   personal:286000,   corp:0,       pCnt:2,  cCnt:0,  pNew:2,  pRepay:0, cNew:0, cRepay:0, adcost:null },
+  '2026-05-11': { total:0,        personal:0,        corp:0,       pCnt:0,  cCnt:0,  pNew:0,  pRepay:0, cNew:0, cRepay:0, adcost:null },
+  '2026-05-12': { total:6681840,  personal:4229500,  corp:2452340, pCnt:22, cCnt:12, pNew:22, pRepay:0, cNew:12,cRepay:0, adcost:null },
+  '2026-05-13': { total:6501110,  personal:3627250,  corp:2873860, pCnt:19, cCnt:13, pNew:19, pRepay:0, cNew:13,cRepay:0, adcost:null },
+  '2026-05-14': { total:5730230,  personal:4023250,  corp:1706980, pCnt:21, cCnt:9,  pNew:21, pRepay:0, cNew:9, cRepay:0, adcost:null },
+  '2026-05-15': { total:7299160,  personal:4834500,  corp:2464660, pCnt:25, cCnt:11, pNew:25, pRepay:0, cNew:11,cRepay:0, adcost:null },
+  '2026-05-16': { total:4422770,  personal:3357750,  corp:1065020, pCnt:17, cCnt:5,  pNew:17, pRepay:0, cNew:5, cRepay:0, adcost:null },
+  '2026-05-17': { total:967120,   personal:880000,   corp:87120,   pCnt:5,  cCnt:1,  pNew:5,  pRepay:0, cNew:1, cRepay:0, adcost:null },
+  '2026-05-18': { total:315920,   personal:209000,   corp:106920,  pCnt:1,  cCnt:1,  pNew:1,  pRepay:0, cNew:1, cRepay:0, adcost:null },
+  '2026-05-19': { total:10741170, personal:5024250,  corp:5716920, pCnt:27, cCnt:26, pNew:27, pRepay:0, cNew:26,cRepay:0, adcost:null },
+  '2026-05-20': { total:8546450,  personal:4320250,  corp:4226200, pCnt:22, cCnt:19, pNew:22, pRepay:0, cNew:19,cRepay:0, adcost:null },
+  '2026-05-21': { total:6020850,  personal:2829750,  corp:3191100, pCnt:14, cCnt:14, pNew:14, pRepay:0, cNew:14,cRepay:0, adcost:null },
+  '2026-05-22': { total:7596600,  personal:3987500,  corp:3609100, pCnt:21, cCnt:17, pNew:21, pRepay:0, cNew:17,cRepay:0, adcost:null },
+  '2026-05-23': { total:4671920,  personal:3074500,  corp:1597420, pCnt:14, cCnt:7,  pNew:14, pRepay:0, cNew:7, cRepay:0, adcost:null },
+  '2026-05-24': { total:82500,    personal:82500,    corp:0,       pCnt:1,  cCnt:0,  pNew:1,  pRepay:0, cNew:0, cRepay:0, adcost:null },
+  '2026-05-25': { total:0,        personal:0,        corp:0,       pCnt:0,  cCnt:0,  pNew:0,  pRepay:0, cNew:0, cRepay:0, adcost:null },
+  '2026-05-26': { total:6105770,  personal:3819750,  corp:2286020, pCnt:33, cCnt:24, pNew:12, pRepay:21,cNew:16,cRepay:8, adcost:210944 },
+  '2026-05-27': null,
+  '2026-05-28': { total:4671040,  personal:2898500,  corp:1772540, pCnt:25, cCnt:24, pNew:25, pRepay:0, cNew:24,cRepay:0, adcost:432954 },
+  '2026-05-29': { total:5091570,  personal:4254250,  corp:837320,  pCnt:36, cCnt:9,  pNew:36, pRepay:0, cNew:9, cRepay:0, adcost:355187 },
+  '2026-05-30': { total:497750,   personal:497750,   corp:0,       pCnt:4,  cCnt:0,  pNew:4,  pRepay:0, cNew:0, cRepay:0, adcost:44972 },
+  '2026-05-31': { total:110000,   personal:110000,   corp:0,       pCnt:1,  cCnt:0,  pNew:1,  pRepay:0, cNew:0, cRepay:0, adcost:42699 }
+};
+
+const CHANNEL_DATA = {
+  '2026-05-26': {
+    personal: {
+      paid: [
+        { name:'네이버SA',          cnt:0,  amt:0,       keywords:[] },
+        { name:'구글SA',            cnt:0,  amt:0,       keywords:[] },
+        { name:'인플루언서',         cnt:0,  amt:0,       keywords:[] },
+        { name:'팩스',              cnt:0,  amt:0,       keywords:[] },
+        { name:'인포21배너',         cnt:0,  amt:0,       keywords:[] },
+        { name:'네이버 브랜드컨텐츠', cnt:0,  amt:0,       keywords:[] }
+      ],
+      promotion: [
+        { name:'지인추천',       cnt:1, amt:123750 },
+        { name:'KOC',           cnt:0, amt:0 },
+        { name:'대림시스템',     cnt:2, amt:247500 },
+        { name:'서울입찰',       cnt:0, amt:0 },
+        { name:'KICA인천광역시회',cnt:0, amt:0 },
+        { name:'법인6개월할인',   cnt:0, amt:0 }
+      ],
+      coupon: [
+        { name:'인콘',   cnt:2,  amt:170500,  details:['인콘회원사전용 할인 ×2'] },
+        { name:'VIP',    cnt:8,  amt:879000,  details:['VIP17 ×8'] },
+        { name:'재발급', cnt:13, amt:1496000, details:[] },
+        { name:'티앤씨랩',cnt:0, amt:0,       details:[] }
+      ],
+      unpaid: [
+        { name:'브랜드검색',      cnt:0, amt:0,       keywords:[] },
+        { name:'오가닉',          cnt:0, amt:0,       keywords:[] },
+        { name:'직접/내부유입',   cnt:7, amt:1072500, keywords:[] },
+        { name:'기타',            cnt:0, amt:0,       keywords:[] }
+      ]
+    },
+    corporate: {
+      paid: [
+        { name:'네이버SA',          cnt:1, amt:209000, keywords:['기업신용평가'] },
+        { name:'구글SA',            cnt:1, amt:209000, keywords:['법인신용평가등급'] },
+        { name:'인플루언서',         cnt:0, amt:0,      keywords:[] },
+        { name:'팩스',              cnt:0, amt:0,      keywords:[] },
+        { name:'인포21배너',         cnt:0, amt:0,      keywords:[] },
+        { name:'네이버 브랜드컨텐츠', cnt:0, amt:0,      keywords:[] }
+      ],
+      promotion: [
+        { name:'지인추천',       cnt:0,  amt:0 },
+        { name:'KOC',           cnt:0,  amt:0 },
+        { name:'대림시스템',     cnt:0,  amt:0 },
+        { name:'서울입찰',       cnt:0,  amt:0 },
+        { name:'KICA인천광역시회',cnt:0,  amt:0 },
+        { name:'법인6개월할인',   cnt:1,  amt:87120 }
+      ],
+      coupon: [
+        { name:'인콘',   cnt:0,  amt:0,        details:[] },
+        { name:'VIP',    cnt:1,  amt:167200,   details:['VIPCO33 ×1'] },
+        { name:'재발급', cnt:9,  amt:1504800,  details:[] },
+        { name:'티앤씨랩',cnt:0, amt:0,        details:[] }
+      ],
+      unpaid: [
+        { name:'브랜드검색',    cnt:0,  amt:0,      keywords:[] },
+        { name:'오가닉',        cnt:0,  amt:0,      keywords:[] },
+        { name:'직접/내부유입', cnt:11, amt:108900, keywords:[] },
+        { name:'기타',          cnt:0,  amt:0,      keywords:[] }
+      ]
+    }
+  },
+
+  '2026-05-28': {
+    personal: {
+      paid: [
+        { name:'네이버SA',          cnt:0,  amt:0,      keywords:[] },
+        { name:'구글SA',            cnt:1,  amt:82500,  keywords:['크레딧노트'] },
+        { name:'인플루언서',         cnt:0,  amt:0,      keywords:[] },
+        { name:'팩스',              cnt:0,  amt:0,      keywords:[] },
+        { name:'인포21배너',         cnt:0,  amt:0,      keywords:[] },
+        { name:'네이버 브랜드컨텐츠', cnt:1,  amt:137500, keywords:['신용평가서 발급 (네이버 유입)'] }
+      ],
+      promotion: [
+        { name:'지인추천',       cnt:0, amt:0 },
+        { name:'KOC',           cnt:0, amt:0 },
+        { name:'대림시스템',     cnt:0, amt:0 },
+        { name:'서울입찰',       cnt:0, amt:0 },
+        { name:'KICA인천광역시회',cnt:0, amt:0 },
+        { name:'법인6개월할인',   cnt:0, amt:0 }
+      ],
+      coupon: [
+        { name:'인콘',   cnt:2,  amt:170500,  details:['인콘회원사전용 쿠폰할인 ×2'] },
+        { name:'VIP',    cnt:10, amt:1149500, details:['VIP17 ×8', 'VIP50 ×1', 'VIPUL50 ×1'] },
+        { name:'재발급', cnt:4,  amt:396000,  details:[] },
+        { name:'티앤씨랩',cnt:0, amt:0,       details:[] }
+      ],
+      unpaid: [
+        { name:'브랜드검색',    cnt:2, amt:247500, keywords:['제목_메인화면_260514'] },
+        { name:'오가닉',        cnt:0, amt:0,      keywords:[] },
+        { name:'직접/내부유입', cnt:3, amt:440000, keywords:[] },
+        { name:'기타',          cnt:2, amt:275000, keywords:['credit-note.oopy.io/', 'www.kosignbiz.com/'] }
+      ]
+    },
+    corporate: {
+      paid: [
+        { name:'네이버SA',          cnt:0, amt:0,     keywords:[] },
+        { name:'구글SA',            cnt:2, amt:19800, keywords:['크레딧노트'] },
+        { name:'인플루언서',         cnt:0, amt:0,     keywords:[] },
+        { name:'팩스',              cnt:3, amt:26400, keywords:['홈페이지_메인화면_260514'] },
+        { name:'인포21배너',         cnt:0, amt:0,     keywords:[] },
+        { name:'네이버 브랜드컨텐츠', cnt:0, amt:0,     keywords:[] }
+      ],
+      promotion: [
+        { name:'지인추천',       cnt:0, amt:0 },
+        { name:'KOC',           cnt:0, amt:0 },
+        { name:'대림시스템',     cnt:0, amt:0 },
+        { name:'서울입찰',       cnt:1, amt:209000 },
+        { name:'KICA인천광역시회',cnt:0, amt:0 },
+        { name:'법인6개월할인',   cnt:2, amt:174240 }
+      ],
+      coupon: [
+        { name:'인콘',   cnt:0, amt:0,      details:[] },
+        { name:'VIP',    cnt:1, amt:167200, details:['VIPCO28 ×1'] },
+        { name:'재발급', cnt:4, amt:668800, details:[] },
+        { name:'티앤씨랩',cnt:0, amt:0,    details:[] }
+      ],
+      unpaid: [
+        { name:'브랜드검색',    cnt:5, amt:49500,  keywords:['홈페이지_메인화면_260514'] },
+        { name:'오가닉',        cnt:0, amt:0,      keywords:[] },
+        { name:'직접/내부유입', cnt:5, amt:447700, keywords:[] },
+        { name:'기타',          cnt:1, amt:9900,   keywords:['www.kcs.co.kr/'] }
+      ]
+    }
+  },
+
+  '2026-05-29': {
+    personal: {
+      paid: [
+        { name:'네이버SA',          cnt:0, amt:0, keywords:[] },
+        { name:'구글SA',            cnt:0, amt:0, keywords:[] },
+        { name:'인플루언서',         cnt:0, amt:0, keywords:[] },
+        { name:'팩스',              cnt:0, amt:0, keywords:[] },
+        { name:'인포21배너',         cnt:0, amt:0, keywords:[] },
+        { name:'네이버 브랜드컨텐츠', cnt:0, amt:0, keywords:[] }
+      ],
+      promotion: [
+        { name:'지인추천',       cnt:0, amt:0 },
+        { name:'KOC',           cnt:0, amt:0 },
+        { name:'대림시스템',     cnt:0, amt:0 },
+        { name:'서울입찰',       cnt:0, amt:0 },
+        { name:'KICA인천광역시회',cnt:0, amt:0 },
+        { name:'법인6개월할인',   cnt:0, amt:0 }
+      ],
+      coupon: [
+        { name:'인콘',   cnt:3,  amt:255750,  details:['인콘회원사전용 쿠폰할인 ×3'] },
+        { name:'VIP',    cnt:15, amt:1639000, details:['VIP17 ×13', 'VIPUL50 ×2'] },
+        { name:'재발급', cnt:11, amt:1342000, details:[] },
+        { name:'티앤씨랩',cnt:0, amt:0,       details:[] }
+      ],
+      unpaid: [
+        { name:'브랜드검색',    cnt:4, amt:577500, keywords:['홈페이지_메인화면_260514 ×2', '(키워드 없음) ×2'] },
+        { name:'오가닉',        cnt:0, amt:0,      keywords:[] },
+        { name:'직접/내부유입', cnt:3, amt:440000, keywords:[] },
+        { name:'기타',          cnt:0, amt:0,      keywords:[] }
+      ]
+    },
+    corporate: {
+      paid: [
+        { name:'네이버SA',          cnt:0, amt:0,    keywords:[] },
+        { name:'구글SA',            cnt:0, amt:0,    keywords:[] },
+        { name:'인플루언서',         cnt:0, amt:0,    keywords:[] },
+        { name:'팩스',              cnt:0, amt:0,    keywords:[] },
+        { name:'인포21배너',         cnt:1, amt:9900, keywords:['인포21_크레딧노트 메인'] },
+        { name:'네이버 브랜드컨텐츠', cnt:0, amt:0,    keywords:[] }
+      ],
+      promotion: [
+        { name:'지인추천',       cnt:0, amt:0 },
+        { name:'KOC',           cnt:0, amt:0 },
+        { name:'대림시스템',     cnt:0, amt:0 },
+        { name:'서울입찰',       cnt:0, amt:0 },
+        { name:'KICA인천광역시회',cnt:0, amt:0 },
+        { name:'법인6개월할인',   cnt:1, amt:87120 }
+      ],
+      coupon: [
+        { name:'인콘',   cnt:0, amt:0,      details:[] },
+        { name:'VIP',    cnt:0, amt:0,      details:[] },
+        { name:'재발급', cnt:3, amt:501600, details:[] },
+        { name:'티앤씨랩',cnt:0, amt:0,    details:[] }
+      ],
+      unpaid: [
+        { name:'브랜드검색',    cnt:1, amt:9900,   keywords:['(키워드 없음)'] },
+        { name:'오가닉',        cnt:0, amt:0,      keywords:[] },
+        { name:'직접/내부유입', cnt:2, amt:218900, keywords:[] },
+        { name:'기타',          cnt:1, amt:9900,   keywords:['www.bing.com/'] }
+      ]
+    }
+  },
+
+  '2026-05-30': {
+    personal: {
+      paid: [
+        { name:'네이버SA', cnt:0, amt:0, keywords:[] },
+        { name:'구글SA', cnt:0, amt:0, keywords:[] },
+        { name:'인플루언서', cnt:0, amt:0, keywords:[] },
+        { name:'팩스', cnt:0, amt:0, keywords:[] },
+        { name:'인포21배너', cnt:0, amt:0, keywords:[] },
+        { name:'네이버 브랜드컨텐츠', cnt:0, amt:0, keywords:[] }
+      ],
+      promotion: [
+        { name:'지인추천', cnt:1, amt:123750 },
+        { name:'KOC', cnt:0, amt:0 },
+        { name:'대림시스템', cnt:0, amt:0 },
+        { name:'서울입찰', cnt:0, amt:0 },
+        { name:'KICA인천광역시회', cnt:0, amt:0 },
+        { name:'법인6개월할인', cnt:0, amt:0 }
+      ],
+      coupon: [
+        { name:'인콘', cnt:0, amt:0, details:[] },
+        { name:'VIP', cnt:1, amt:99000, details:['VIP17 ×1'] },
+        { name:'재발급', cnt:0, amt:0, details:[] },
+        { name:'티앤씨랩', cnt:0, amt:0, details:[] }
+      ],
+      unpaid: [
+        { name:'브랜드검색', cnt:0, amt:0, keywords:[] },
+        { name:'오가닉', cnt:0, amt:0, keywords:[] },
+        { name:'직접/내부유입', cnt:1, amt:137500, keywords:[] },
+        { name:'기타', cnt:1, amt:137500, keywords:['credit-note.oopy.io/'] }
+      ]
+    },
+    corporate: { paid:[], promotion:[], coupon:[], unpaid:[] }
+  },
+
+  '2026-05-31': {
+    personal: {
+      paid: [
+        { name:'네이버SA', cnt:0, amt:0, keywords:[] },
+        { name:'구글SA', cnt:0, amt:0, keywords:[] },
+        { name:'인플루언서', cnt:0, amt:0, keywords:[] },
+        { name:'팩스', cnt:0, amt:0, keywords:[] },
+        { name:'인포21배너', cnt:0, amt:0, keywords:[] },
+        { name:'네이버 브랜드컨텐츠', cnt:0, amt:0, keywords:[] }
+      ],
+      promotion: [
+        { name:'지인추천', cnt:0, amt:0 },
+        { name:'KOC', cnt:0, amt:0 },
+        { name:'대림시스템', cnt:0, amt:0 },
+        { name:'서울입찰', cnt:0, amt:0 },
+        { name:'KICA인천광역시회', cnt:0, amt:0 },
+        { name:'법인6개월할인', cnt:0, amt:0 }
+      ],
+      coupon: [
+        { name:'인콘', cnt:0, amt:0, details:[] },
+        { name:'VIP', cnt:0, amt:0, details:[] },
+        { name:'재발급', cnt:1, amt:110000, details:[] },
+        { name:'티앤씨랩', cnt:0, amt:0, details:[] }
+      ],
+      unpaid: [
+        { name:'브랜드검색', cnt:0, amt:0, keywords:[] },
+        { name:'오가닉', cnt:0, amt:0, keywords:[] },
+        { name:'직접/내부유입', cnt:0, amt:0, keywords:[] },
+        { name:'기타', cnt:0, amt:0, keywords:[] }
+      ]
+    },
+    corporate: { paid:[], promotion:[], coupon:[], unpaid:[] }
+  }
+};
+
+const SIGNUP_DATA = {
+  // pNew: 개인_신규회원가입수, cNew: 법인_신규회원가입수
+  // pNewCumul/cNewCumul: 5월 누적 (1일~해당일)
+  // uvInstant: 내부진입 UV (IFDO), pInstantCount: 개인_즉시조회시도수 (전체건수)
+  // pConvert: 개인_즉시조회전환수 (결제전환건수)
+  // c7dayDaily: 법인 7일 상품 구매건수, c6month: 6개월 상품, c12month: 12개월 상품
+  // c7dayConvert: 장기전환(6+12개월)건수
+  // pReissueTarget/pReissueComplete: 개인 재발급 대상/완료
+  // cReissueTarget/cReissueComplete: 법인 재발급 대상/완료
+  '2026-05-26': {
+    pNew:27, cNew:17, pNewCumul:480, cNewCumul:294,
+    uvInstant:114, pInstantCount:158, pConvert:29,
+    c7dayDaily:12, c7dayConvert:6, c6month:4, c12month:2,
+    pReissueTarget:30, pReissueComplete:21,
+    cReissueTarget:12, cReissueComplete:8
+  },
+  '2026-05-27': {
+    pNew:null, cNew:null, pNewCumul:null, cNewCumul:null,
+    uvInstant:null, pInstantCount:null, pConvert:null,
+    c7dayDaily:8, c7dayConvert:4, c6month:3, c12month:1,
+    pReissueTarget:null, pReissueComplete:null,
+    cReissueTarget:null, cReissueComplete:null
+  },
+  '2026-05-28': {
+    pNew:29, cNew:16, pNewCumul:509, cNewCumul:310,
+    uvInstant:44, pInstantCount:72, pConvert:16,
+    c7dayDaily:14, c7dayConvert:5, c6month:3, c12month:2,
+    pReissueTarget:8, pReissueComplete:4,
+    cReissueTarget:6, cReissueComplete:4
+  },
+  '2026-05-29': {
+    pNew:26, cNew:10, pNewCumul:535, cNewCumul:320,
+    uvInstant:56, pInstantCount:85, pConvert:20,
+    c7dayDaily:4, c7dayConvert:1, c6month:1, c12month:0,
+    pReissueTarget:18, pReissueComplete:11,
+    cReissueTarget:5, cReissueComplete:3
+  },
+  '2026-05-30': {
+    pNew:8, cNew:0, pNewCumul:543, cNewCumul:320,
+    uvInstant:5, pInstantCount:8, pConvert:1,
+    c7dayDaily:0, c7dayConvert:0, c6month:0, c12month:0,
+    pReissueTarget:2, pReissueComplete:0,
+    cReissueTarget:0, cReissueComplete:0
+  },
+  '2026-05-31': {
+    pNew:3, cNew:0, pNewCumul:546, cNewCumul:320,
+    uvInstant:4, pInstantCount:5, pConvert:0,
+    c7dayDaily:0, c7dayConvert:0, c6month:0, c12month:0,
+    pReissueTarget:2, pReissueComplete:1,
+    cReissueTarget:0, cReissueComplete:0
+  }
+};
+
+// 쿠폰스킴 코드 → 상호명 매핑 (VIP 시트 기준, raw 데이터 사용쿠폰 열 기준)
+const VIP_COUPON_MAP = {
+  // 개인 (VIP##)
+  'VIP17':    '알 수 없음',
+  'VIP22':    'JL글로벌',
+  'VIP23':    '이루다솔루션',
+  'VIP24':    '정대중',
+  'VIP26':    '세이프티코리아',
+  'VIP27':    '웅진',
+  'VIP28':    '승리산업',
+  'VIP29':    '앰엔에스코리아',
+  'VIP30':    '박성철',
+  'VIP31':    '권성경',
+  'VIP32':    '성민경',
+  'VIP33':    '포빌리언',
+  'VIP34':    '홍서연',
+  'VIP35':    '서준코퍼레이션',
+  'VIP36':    '강상준',
+  'VIP37':    '새길',
+  'VIP37001': '새길(부)',
+  'VIP38':    'EMP코리아',
+  'VIP40':    '허진숙',
+  'VIP41':    '헤럴드',
+  'VIP42':    '최남규',
+  'VIP44':    '한준유통',
+  'VIP45':    '더에이치컴퍼니',
+  'VIP46':    '하이비즈파트너스',
+  'VIP47':    '드림팩토리',
+  'VIP48':    '주연 ICT',
+  'VIP49':    '최현철',
+  'VIP50':    '이도산업',
+  'VIP51':    '구구산',
+  'VIP52':    '더케이',
+  'VIP53':    '하이퍼밸류',
+  'VIP54':    '지아이솔루션',
+  'VIP55':    '프라이드',
+  'VIP56':    '레베리토',
+  'VIP57':    '대경솔루션',
+  'VIP58':    '참존바이오',
+  'VIP59':    '알에프코리아',
+  'VIP60':    '이산임업',
+  'VIP61':    '예율',
+  'VIP62':    '대림시스템',
+  'VIP63':    '세종솔루션',
+  'VIP64':    'NS컴퍼니',
+  'VIP65':    '최현철(65)',
+  'VIP66':    '푸른세상',
+  'VIP67':    '인광전기',
+  'VIP68':    '위드랩코리아',
+  'VIP69':    '원포인트듀오',
+  'VIP70':    '네이처데이즈',
+  'VIP71':    '프라이스',
+  'VIP72':    '영현상사',
+  'VIP73':    '브이하우스',
+  'VIP75':    '디케이에너지',
+  'VIP76':    'HRMD',
+  'VIP78':    '강원씨엔엑스',
+  // 무제한 연간이용권 (VIPUL##)
+  'VIPUL24':  '정대중',
+  'VIPUL26':  '세이프티코리아',
+  'VIPUL27':  '웅진',
+  'VIPUL28':  '승리산업',
+  'VIPUL29':  '앰엔에스코리아',
+  'VIPUL30':  '박성철',
+  'VIPUL31':  '권성경',
+  'VIPUL32':  '성민경',
+  'VIPUL33':  '포빌리언',
+  'VIPUL35':  '서준코퍼레이션',
+  'VIPUL36':  '강상준',
+  'VIPUL37':  '새길',
+  'VIPUL38':  'EMP코리아',
+  'VIPUL40':  '허진숙',
+  'VIPUL41':  '헤럴드',
+  'VIPUL42':  '최남규',
+  'VIPUL43':  'CHA',
+  'VIPUL44':  '한준유통',
+  'VIPUL49':  '최현철',
+  'VIPUL50':  '이도산업',
+  'VIPUL51':  '구구산',
+  'VIPUP52':  '더케이',
+  'VIPUP53':  '하이퍼밸류',
+  'VIPUP54':  '지아이솔루션',
+  'VIPUL57':  '대경솔루션',
+  'VIPUL65':  '최현철(65)',
+  'VIPUL67':  '인광전기',
+  'VIPUL70':  '네이처데이즈',
+  'VIPUL73':  '브이하우스',
+  'VIPUL75':  '디케이에너지',
+  'VIPUL76':  'HRMD',
+  // 법인 (VIPCO##)
+  'VIPCO26':   '세이프티코리아',
+  'VIPCO27':   '웅진',
+  'VIPCO28':   '승리산업',
+  'VIPCO29':   '앰엔에스코리아',
+  'VIPCO30':   '박성철',
+  'VIPCO31':   '권성경',
+  'VIPCO33':   '포빌리언',
+  'VIPCO35':   '서준코퍼레이션',
+  'VIPCO37':   '새길',
+  'VIPCO41':   '헤럴드',
+  'VIPCO43':   'CHA',
+  'VIPCO47':   '드림팩토리',
+  'VIPCO58':   '참존바이오',
+  'VIPCO59':   '알에프코리아',
+  'VIPCO60':   '이산임업',
+  'VIPCO61':   '예율',
+  'VIPCO65':   '최현철(65)',
+  'VIPCO66':   '푸른세상',
+  'VIPCO69':   '원포인트듀오',
+  'VIPCO72':   '영현상사',
+  'VIPCO73':   '브이하우스',
+  'VIPCO74':   '다인피아이디',
+  'VIPCO75':   '디케이에너지',
+  'VIPCO76':   'HRMD',
+  'VIPCO7D77': '송성종',
+  'VIPCO78':   '강원씨엔엑스',
+  // G2C (대림시스템 계열)
+  'G2C11':  '대림시스템',
+  'G2C12':  '대림시스템(법인)',
+  'G2C21':  '대림시스템',
+  'G2C22':  '대림시스템(법인)',
+};
+
+// 5월 누적 총계
+const MAY_CUMUL = {
+  pNew: 546, cNew: 320,
+  uvInstant: 2112, pInstantCount: 3285, pConvert: 718,
+  c7dayTotal: 103, c6month: 38, c12month: 18,
+  pReissueTarget: 190, pReissueComplete: 120,
+  cReissueTarget: 88, cReissueComplete: 58
+};
+
+const WEEK_DATA = [
+  { label:'1주차', range:'5/1~5/7',   personal:15820750, corp:9241100,  total:25061850, adcost:1630754 },
+  { label:'2주차', range:'5/8~5/14',  personal:21161250, corp:10756900, total:31918150, adcost:2095437 },
+  { label:'3주차', range:'5/15~5/21', personal:19318750, corp:18340740, total:37659490, adcost:null },
+  { label:'4주차', range:'5/22~5/28', personal:4287250,  corp:1879460,  total:6166710,  adcost:null },
+  { label:'5주차', range:'5/29~5/31', personal:4862000,  corp:837320,   total:5699320,  adcost:null }
+];
+
+const DAILY_PERSONAL  = [462000,286000,181500,0,2673000,726000,3979250,3726250,4606250,286000,0,4229500,3627250,4023250,4834500,3357750,880000,209000,5024250,4320250,2829750,3987500,3074500,82500,0,3819750,0,2898500,4254250,497750,110000];
+const DAILY_CORPORATE = [0,0,0,0,413820,87120,1874180,4786320,2079660,0,0,2452340,2873860,1706980,2464660,1065020,87120,106920,5716920,4226200,3191100,3609100,1597420,0,0,2286020,0,1772540,837320,0,0];
+const WEEKLY_PERSONAL  = [15820750, 21161250, 19318750, 4287250, 4862000];
+const WEEKLY_CORPORATE = [9241100, 10756900, 18340740, 1879460, 837320];
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+
+const MAX_DAY = 31;
+const MIN_DAY = 1;
+const DAY_NAMES = ['일','월','화','수','목','금','토'];
+const DATA_DAYS = [26, 28, 29, 30, 31];
+
+let viewMode    = 'daily';
+let currentDay  = 31;
+let currentWeek = 4;
+let chartMode   = 'weekly';
+let chart       = null;
+
+let calPickStart = null;
+let calPickEnd   = null;
+let rangeStart   = null;
+let rangeEnd     = null;
+
+// ═══════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════
+
+function fmt(n) {
+  if (n === null || n === undefined) return '—';
+  return n.toLocaleString('ko-KR') + '원';
+}
+function fmtN(n) {
+  if (n === null || n === undefined) return '—';
+  return n.toLocaleString('ko-KR');
+}
+function dateKey(day) { return '2026-05-' + String(day).padStart(2,'0'); }
+function dayName(day) { return DAY_NAMES[new Date(2026, 4, day).getDay()]; }
+function prevWeekSameDay(day) { return day > 7 ? day - 7 : null; }
+
+function comparisonText(curr, prev, isSameWeek) {
+  if (prev === null || prev === undefined) return '';
+  const diff = curr - prev;
+  const sym  = diff >= 0 ? '▲' : '▼';
+  const cls  = diff >= 0 ? 'up' : 'down';
+  const label = isSameWeek ? '지난주 같은 요일보다' : '어제보다';
+  return `<span class="comparison-badge ${cls}">${label} ${sym} ${diff >= 0 ? '+' : '-'}${Math.abs(diff).toLocaleString('ko-KR')}원</span>`;
+}
+function comparisonCountText(curr, prev, isSameWeek) {
+  if (prev === null || prev === undefined) return '';
+  const diff = curr - prev;
+  const sym  = diff >= 0 ? '▲' : '▼';
+  const cls  = diff >= 0 ? 'up' : 'down';
+  const label = isSameWeek ? '지난주 같은 요일보다' : '어제보다';
+  return `<span class="comparison-badge ${cls}">${label} ${sym} ${diff >= 0 ? '+' : ''}${diff}건</span>`;
+}
+
+function aggregateDayData(start, end) {
+  let total=0, personal=0, corp=0, pCnt=0, cCnt=0, pNew=0, pRepay=0, cNew=0, cRepay=0, adcost=0;
+  for (let d = start; d <= end; d++) {
+    const row = DAY_DATA[dateKey(d)];
+    if (!row) continue;
+    total    += row.total    || 0;
+    personal += row.personal || 0;
+    corp     += row.corp     || 0;
+    pCnt     += row.pCnt     || 0;
+    cCnt     += row.cCnt     || 0;
+    pNew     += row.pNew     || 0;
+    pRepay   += row.pRepay   || 0;
+    cNew     += row.cNew     || 0;
+    cRepay   += row.cRepay   || 0;
+    if (row.adcost) adcost += row.adcost;
+  }
+  return { total, personal, corp, pCnt, cCnt, pNew, pRepay, cNew, cRepay, adcost: adcost || null };
+}
+
+function aggregateSignupData(start, end) {
+  let pNew=0, cNew=0, uvInstant=0, pInstantCount=0, pConvert=0;
+  let c7dayDaily=0, c7dayConvert=0, c6month=0, c12month=0;
+  let pReissueTarget=0, pReissueComplete=0, cReissueTarget=0, cReissueComplete=0;
+  let hasAny = false;
+  for (let d = start; d <= end; d++) {
+    const sd = SIGNUP_DATA[dateKey(d)];
+    if (!sd) continue;
+    hasAny = true;
+    if (sd.pNew          !== null) pNew          += sd.pNew;
+    if (sd.cNew          !== null) cNew          += sd.cNew;
+    if (sd.uvInstant     !== null) uvInstant     += sd.uvInstant;
+    if (sd.pInstantCount !== null) pInstantCount += sd.pInstantCount;
+    if (sd.pConvert      !== null) pConvert      += sd.pConvert;
+    c7dayDaily      += sd.c7dayDaily      || 0;
+    c7dayConvert    += sd.c7dayConvert    || 0;
+    c6month         += sd.c6month         || 0;
+    c12month        += sd.c12month        || 0;
+    if (sd.pReissueTarget   !== null) pReissueTarget   += sd.pReissueTarget   || 0;
+    if (sd.pReissueComplete !== null) pReissueComplete += sd.pReissueComplete || 0;
+    if (sd.cReissueTarget   !== null) cReissueTarget   += sd.cReissueTarget   || 0;
+    if (sd.cReissueComplete !== null) cReissueComplete += sd.cReissueComplete || 0;
+  }
+  const c7dayRate = c7dayDaily > 0 ? parseFloat(((c7dayConvert / c7dayDaily) * 100).toFixed(1)) : 0;
+  const pReissueRate = pReissueTarget > 0 ? parseFloat(((pReissueComplete / pReissueTarget) * 100).toFixed(1)) : 0;
+  const cReissueRate = cReissueTarget > 0 ? parseFloat(((cReissueComplete / cReissueTarget) * 100).toFixed(1)) : 0;
+  return hasAny ? {
+    pNew, cNew, uvInstant, pInstantCount, pConvert,
+    c7dayDaily, c7dayConvert, c6month, c12month, c7dayRate,
+    pReissueTarget, pReissueComplete, pReissueRate,
+    cReissueTarget, cReissueComplete, cReissueRate
+  } : null;
+}
+
+// Aggregate CHANNEL_DATA over a day range — sum cnt/amt, concat unique keywords/details
+function aggregateChannelData(start, end) {
+  const sides = { personal: {paid:{}, promotion:{}, coupon:{}, unpaid:{}}, corporate: {paid:{}, promotion:{}, coupon:{}, unpaid:{}} };
+
+  for (let d = start; d <= end; d++) {
+    const key = dateKey(d);
+    const cd  = CHANNEL_DATA[key];
+    if (!cd) continue;
+
+    for (const side of ['personal', 'corporate']) {
+      const src = cd[side];
+      if (!src) continue;
+      for (const grp of ['paid', 'promotion', 'coupon', 'unpaid']) {
+        const arr = src[grp] || [];
+        for (const ch of arr) {
+          if (!sides[side][grp][ch.name]) {
+            sides[side][grp][ch.name] = { name: ch.name, cnt: 0, amt: 0, keywords: [], details: [] };
+          }
+          const acc = sides[side][grp][ch.name];
+          acc.cnt += ch.cnt || 0;
+          acc.amt += ch.amt || 0;
+          if (ch.keywords) for (const k of ch.keywords) { if (!acc.keywords.includes(k)) acc.keywords.push(k); }
+          if (ch.details)  for (const k of ch.details)  { if (!acc.details.includes(k))  acc.details.push(k); }
+        }
+      }
+    }
+  }
+
+  // Convert maps back to arrays in original order using template from first available date
+  const result = { personal: {paid:[], promotion:[], coupon:[], unpaid:[]}, corporate: {paid:[], promotion:[], coupon:[], unpaid:[]} };
+  const GROUPS = {
+    paid:      ['네이버SA','구글SA','인플루언서','팩스','인포21배너','네이버 브랜드컨텐츠'],
+    promotion: ['지인추천','KOC','대림시스템','서울입찰','KICA인천광역시회','법인6개월할인'],
+    coupon:    ['인콘','VIP','재발급','티앤씨랩'],
+    unpaid:    ['브랜드검색','오가닉','직접/내부유입','기타']
+  };
+  for (const side of ['personal', 'corporate']) {
+    for (const grp of ['paid', 'promotion', 'coupon', 'unpaid']) {
+      for (const name of GROUPS[grp]) {
+        const acc = sides[side][grp][name];
+        result[side][grp].push(acc || { name, cnt: 0, amt: 0, keywords: [], details: [] });
+      }
+    }
+  }
+  return result;
+}
+
+function isRangeMode() { return rangeStart !== null && rangeEnd !== null; }
+
+// ═══════════════════════════════════════════════
+//  CHANNEL TABLE RENDERING
+// ═══════════════════════════════════════════════
+
+// Channels that use keywords for tooltip
+const KW_CHANNELS = new Set(['네이버SA','구글SA','브랜드검색','기타','네이버 브랜드컨텐츠','인포21배너']);
+
+function makeTooltip(name, items) {
+  if (!items || items.length === 0) return '';
+  const listItems = items.map(i => `<li>${i}</li>`).join('');
+  return `<span class="ch-wrap">
+    ${name}<span class="ch-info">ⓘ</span>
+    <span class="ch-tooltip">
+      <div class="tt-head">${name}</div>
+      <ul>${listItems}</ul>
+    </span>
+  </span>`;
+}
+
+// VIP 전용 툴팁: 쿠폰스킴 코드로 상호명 조회
+function makeVipTooltip(name, items) {
+  if (!items || items.length === 0) return name;
+  const listItems = items.map(i => {
+    const m = i.match(/^(.+?)(?:\s*[×x](\d+))?$/);
+    const code = m ? m[1].trim() : i;
+    const cnt  = m && m[2] ? parseInt(m[2]) : 1;
+    const company = VIP_COUPON_MAP[code];
+    const display = company
+      ? `${company} <span style="font-size:10px;color:#94a3b8;">(${code})</span>`
+      : code;
+    return `<li>${display}${cnt > 1 ? ` ×${cnt}` : ''}</li>`;
+  }).join('');
+  return `<span class="ch-wrap">
+    ${name}<span class="ch-info">ⓘ</span>
+    <span class="ch-tooltip">
+      <div class="tt-head">VIP 구매 내역</div>
+      <ul>${listItems}</ul>
+    </span>
+  </span>`;
+}
+
+function buildChannelRows(sideData, groupKey, groupLabel) {
+  const channels = sideData[groupKey] || [];
+  let rows = `<tr class="group-header"><td colspan="3">── ${groupLabel} ──</td></tr>`;
+  let subtotalCnt = 0, subtotalAmt = 0;
+  let hasAny = false;
+
+  for (const ch of channels) {
+    if ((ch.cnt || 0) === 0) continue;
+    hasAny = true;
+    subtotalCnt += ch.cnt;
+    subtotalAmt += ch.amt;
+
+    let nameCell;
+    const useKw = KW_CHANNELS.has(ch.name) && ch.keywords && ch.keywords.length > 0;
+    const useDet = ch.name === 'VIP' && ch.details && ch.details.length > 0;
+
+    if (useKw) {
+      nameCell = makeTooltip(ch.name, ch.keywords);
+    } else if (useDet) {
+      nameCell = makeVipTooltip(ch.name, ch.details);
+    } else {
+      nameCell = ch.name;
+    }
+
+    rows += `<tr><td>${nameCell}</td><td>${ch.cnt}건</td><td>${fmt(ch.amt)}</td></tr>`;
+  }
+
+  rows += `<tr class="subtotal"><td>${groupLabel} 소계</td><td>${subtotalCnt}건</td><td>${fmt(subtotalAmt)}</td></tr>`;
+  return { html: rows, cnt: subtotalCnt, amt: subtotalAmt };
+}
+
+function buildAllChannelRows(sideData) {
+  const groups = [
+    { key: 'paid',      label: 'Paid' },
+    { key: 'promotion', label: 'Promotion' },
+    { key: 'coupon',    label: 'Coupon' },
+    { key: 'unpaid',    label: 'Unpaid' }
+  ];
+  let html = '';
+  let totalCnt = 0, totalAmt = 0;
+  for (const g of groups) {
+    const res = buildChannelRows(sideData, g.key, g.label);
+    html += res.html;
+    totalCnt += res.cnt;
+    totalAmt += res.amt;
+  }
+  return { html, totalCnt, totalAmt };
+}
+
+// ═══════════════════════════════════════════════
+//  CALENDAR
+// ═══════════════════════════════════════════════
+
+function buildCalendar() {
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+  const firstDow = new Date(2026, 4, 1).getDay();
+
+  for (let i = 0; i < firstDow; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-day empty';
+    grid.appendChild(cell);
+  }
+
+  let dispStart = calPickStart;
+  let dispEnd   = calPickEnd;
+  if (dispStart && dispEnd && dispStart > dispEnd) [dispStart, dispEnd] = [dispEnd, dispStart];
+
+  for (let d = 1; d <= 31; d++) {
+    const cell = document.createElement('div');
+    const dow  = new Date(2026, 4, d).getDay();
+    const key  = dateKey(d);
+    const inDataSet = DAY_DATA[key] !== undefined;
+
+    let cls = 'cal-day';
+    if (dow === 0) cls += ' sunday';
+    if (dow === 6) cls += ' saturday';
+    if (!inDataSet && d !== 27) cls += ' no-data';
+    if (d === 31) cls += ' today';
+
+    if (dispStart && dispEnd) {
+      if (d === dispStart) cls += ' range-start';
+      else if (d === dispEnd) cls += ' range-end';
+      else if (d > dispStart && d < dispEnd) cls += ' range-mid';
+    } else if (calPickStart && d === calPickStart) {
+      cls += ' range-start';
+    } else if (!calPickStart && !dispStart) {
+      if (isRangeMode()) {
+        if (d === rangeStart) cls += ' range-start';
+        else if (d === rangeEnd) cls += ' range-end';
+        else if (d > rangeStart && d < rangeEnd) cls += ' range-mid';
+      } else if (d === currentDay && viewMode === 'daily') {
+        cls += ' selected';
+      }
+    }
+
+    cell.className = cls;
+    cell.textContent = d;
+    if (!cls.includes('no-data') || d === 27) {
+      cell.addEventListener('click', () => calDayClick(d));
+    }
+    grid.appendChild(cell);
+  }
+
+  const hint = document.getElementById('cal-hint');
+  if (calPickStart && !calPickEnd) {
+    hint.textContent = `시작: ${calPickStart}일 선택됨. 종료일을 클릭하세요.`;
+  } else if (calPickStart && calPickEnd) {
+    const s = Math.min(calPickStart, calPickEnd);
+    const e = Math.max(calPickStart, calPickEnd);
+    hint.textContent = `기간: 05-${String(s).padStart(2,'0')} ~ 05-${String(e).padStart(2,'0')}`;
+  } else {
+    hint.textContent = '날짜를 클릭하면 시작일, 다시 클릭하면 종료일이 설정됩니다';
+  }
+}
+
+function calDayClick(d) {
+  if (!calPickStart) { calPickStart = d; calPickEnd = null; }
+  else if (!calPickEnd) { calPickEnd = d; }
+  else { calPickStart = d; calPickEnd = null; }
+  buildCalendar();
+}
+
+function calToday() { calPickStart = 31; calPickEnd = 31; buildCalendar(); }
+
+function calReset() {
+  calPickStart = null; calPickEnd = null;
+  rangeStart = null; rangeEnd = null; currentDay = 31;
+  buildCalendar();
+  document.getElementById('nav-display').classList.remove('range-active');
+  closeCalendarBtn(); updateNavDisplay(); renderAll();
+}
+
+function calConfirm() {
+  if (!calPickStart) { closeCalendarBtn(); return; }
+  const s = Math.min(calPickStart, calPickEnd !== null ? calPickEnd : calPickStart);
+  const e = Math.max(calPickStart, calPickEnd !== null ? calPickEnd : calPickStart);
+  if (s === e) { rangeStart = null; rangeEnd = null; currentDay = s; }
+  else         { rangeStart = s; rangeEnd = e; currentDay = e; }
+  calPickStart = null; calPickEnd = null;
+  closeCalendarBtn(); updateNavDisplay(); renderAll();
+}
+
+function openCalendar() {
+  if (viewMode !== 'daily') return;
+  calPickStart = null; calPickEnd = null;
+  buildCalendar();
+  document.getElementById('cal-overlay').classList.add('open');
+  document.getElementById('cal-popup').style.display = 'block';
+}
+function closeCalendarBtn() {
+  document.getElementById('cal-overlay').classList.remove('open');
+  document.getElementById('cal-popup').style.display = 'none';
+}
+function closeCalendar(e) { if (e.target === document.getElementById('cal-overlay')) closeCalendarBtn(); }
+
+// ═══════════════════════════════════════════════
+//  NAV
+// ═══════════════════════════════════════════════
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.getElementById('tab-daily').classList.toggle('active',  mode === 'daily');
+  document.getElementById('tab-weekly').classList.toggle('active', mode === 'weekly');
+  if (mode === 'weekly') { rangeStart = null; rangeEnd = null; }
+  updateNavDisplay(); renderAll();
+}
+
+function navPrev() {
+  if (isRangeMode()) {
+    const len = rangeEnd - rangeStart;
+    rangeStart = Math.max(1, rangeStart - len - 1);
+    rangeEnd   = rangeStart + len;
+    if (rangeEnd > 31) rangeEnd = 31;
+    currentDay = rangeEnd;
+  } else if (viewMode === 'daily') {
+    if (currentDay > 1) currentDay--;
+  } else {
+    if (currentWeek > 0) currentWeek--;
+  }
+  updateNavDisplay(); renderAll(); updateNavButtons();
+}
+
+function navNext() {
+  if (isRangeMode()) {
+    const len = rangeEnd - rangeStart;
+    rangeEnd   = Math.min(31, rangeEnd + len + 1);
+    rangeStart = rangeEnd - len;
+    if (rangeStart < 1) rangeStart = 1;
+    currentDay = rangeEnd;
+  } else if (viewMode === 'daily') {
+    if (currentDay < 31) currentDay++;
+  } else {
+    if (currentWeek < 4) currentWeek++;
+  }
+  updateNavDisplay(); renderAll(); updateNavButtons();
+}
+
+function updateNavDisplay() {
+  const el = document.getElementById('nav-display');
+  if (viewMode === 'daily') {
+    if (isRangeMode()) {
+      const s = String(rangeStart).padStart(2,'0');
+      const e = String(rangeEnd).padStart(2,'0');
+      el.innerHTML = `2026-05-${s} ~ 05-${e} <span style="font-size:13px;opacity:0.5;">📅</span>`;
+      el.classList.add('range-active');
+    } else {
+      el.innerHTML = `2026-05-${String(currentDay).padStart(2,'0')} (${dayName(currentDay)}) <span style="font-size:13px;opacity:0.5;">📅</span>`;
+      el.classList.remove('range-active');
+    }
+  } else {
+    const w = WEEK_DATA[currentWeek];
+    el.innerHTML = `${currentWeek+1}주차 (${w.range})`;
+    el.classList.remove('range-active');
+  }
+  updateNavButtons();
+}
+
+function updateNavButtons() {
+  const prev = document.getElementById('nav-prev');
+  const next = document.getElementById('nav-next');
+  if (viewMode === 'daily') {
+    if (isRangeMode()) { prev.disabled = rangeStart <= 1; next.disabled = rangeEnd >= 31; }
+    else               { prev.disabled = currentDay <= 1; next.disabled = currentDay >= 31; }
+  } else {
+    prev.disabled = currentWeek <= 0;
+    next.disabled = currentWeek >= 4;
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  HERO
+// ═══════════════════════════════════════════════
+
+function renderHero() {
+  const titleEl = document.getElementById('hero-title');
+  const bodyEl  = document.getElementById('hero-body');
+  if (viewMode === 'daily') {
+    if (isRangeMode()) {
+      titleEl.textContent = `기간 실적 요약 · 2026년 5월 ${rangeStart}일 ~ ${rangeEnd}일`;
+      renderRangeHero(bodyEl, rangeStart, rangeEnd);
+    } else {
+      titleEl.textContent = `당일 실적 요약 · 2026년 5월 ${currentDay}일 (${dayName(currentDay)})`;
+      renderDayHero(bodyEl, currentDay);
+    }
+  } else {
+    const w = WEEK_DATA[currentWeek];
+    titleEl.textContent = `주간 실적 요약 · ${currentWeek+1}주차 (${w.range})`;
+    renderWeekHero(bodyEl, currentWeek);
+  }
+}
+
+function renderRangeHero(el, start, end) {
+  const agg = aggregateDayData(start, end);
+  const days = end - start + 1;
+  const roas = agg.adcost ? (agg.total / agg.adcost).toFixed(2) + 'x' : '—';
+  el.innerHTML = `
+    <div class="hero-grid">
+      <div class="hero-metric sales">
+        <div class="metric-label">기간 전체 매출 (${days}일)</div>
+        <div class="metric-main">${fmt(agg.total)}</div>
+        <div class="metric-sub">개인 <strong style="color:var(--blue)">${fmt(agg.personal)}</strong> &nbsp;/&nbsp; 법인 <strong style="color:var(--purple)">${fmt(agg.corp)}</strong></div>
+      </div>
+      <div class="hero-metric count">
+        <div class="metric-label">기간 발급건수</div>
+        <div class="metric-main">${agg.pCnt + agg.cCnt}건</div>
+        <div class="metric-sub">개인 ${agg.pCnt}건 (신규 ${agg.pNew} · 재발급 ${agg.pRepay}) &nbsp;/&nbsp; 법인 ${agg.cCnt}건 (신규 ${agg.cNew} · 재발급 ${agg.cRepay})</div>
+      </div>
+    </div>
+    <div class="hero-badges">
+      <div class="hero-badge"><div class="badge-label">기간 일수</div><div class="badge-value up">${days}일</div><div class="text-muted" style="margin-top:2px">05-${String(start).padStart(2,'0')} ~ 05-${String(end).padStart(2,'0')}</div></div>
+      <div class="hero-badge"><div class="badge-label">기간 신규 / 재발급</div><div class="badge-value up">${agg.pNew + agg.cNew}건 / ${agg.pRepay + agg.cRepay}건</div><div class="text-muted" style="margin-top:2px">총 ${agg.pCnt + agg.cCnt}건</div></div>
+      <div class="hero-badge"><div class="badge-label">기간 광고비</div><div class="badge-value orange">${agg.adcost ? fmt(agg.adcost) : '—'}</div><div class="text-muted" style="margin-top:2px">5월 누적 17,328,412원</div></div>
+      <div class="hero-badge"><div class="badge-label">기간 ROAS</div><div class="badge-value green">${roas}</div><div class="text-muted" style="margin-top:2px">5월 누적 6.48x</div></div>
+    </div>`;
+}
+
+function renderDayHero(el, day) {
+  const key  = dateKey(day);
+  const data = DAY_DATA[key];
+  const prevData   = day > 1 ? DAY_DATA[dateKey(day - 1)] : null;
+  const sameWkDay  = prevWeekSameDay(day);
+  const sameWkData = sameWkDay ? DAY_DATA[dateKey(sameWkDay)] : null;
+
+  if (data === null) {
+    el.innerHTML = `<div class="no-data-state"><div class="no-data-icon">📭</div><div class="no-data-text">데이터 없음</div><div class="no-data-sub">2026년 5월 ${day}일 실적 데이터가 없습니다</div></div>`;
+    return;
+  }
+  if (data === undefined) {
+    const p = DAILY_PERSONAL[day-1]||0, c = DAILY_CORPORATE[day-1]||0, tot = p+c;
+    const swTotal = (sameWkData && sameWkData !== null) ? sameWkData.total : null;
+    el.innerHTML = `
+      <div class="hero-grid">
+        <div class="hero-metric sales">
+          <div class="metric-label">당일 전체 매출 (추정)</div>
+          <div class="metric-main">${fmt(tot)}</div>
+          <div class="metric-sub">개인 <strong style="color:var(--blue)">${fmt(p)}</strong> &nbsp;/&nbsp; 법인 <strong style="color:var(--purple)">${fmt(c)}</strong></div>
+          ${swTotal !== null ? comparisonText(tot, swTotal, true) : ''}
+        </div>
+        <div class="hero-metric count"><div class="metric-label">당일 발급건수</div><div class="metric-main">— 건</div><div class="metric-sub">상세 데이터 미집계</div></div>
+      </div>
+      <div class="hero-badges">
+        <div class="hero-badge"><div class="badge-label">지난주 같은 요일 대비</div><div class="badge-value">—</div></div>
+        <div class="hero-badge"><div class="badge-label">신규 / 재발급</div><div class="badge-value">—</div></div>
+        <div class="hero-badge"><div class="badge-label">당일 광고비</div><div class="badge-value">—</div></div>
+        <div class="hero-badge"><div class="badge-label">당일 ROAS</div><div class="badge-value">—</div></div>
+      </div>`;
+    return;
+  }
+
+  const totalCnt  = data.pCnt + data.cCnt;
+  const prevTotal = prevData && prevData !== null ? prevData.total : null;
+  const prevCnt   = prevData && prevData !== null ? prevData.pCnt + prevData.cCnt : null;
+  const swTotal   = (sameWkData && sameWkData !== null) ? sameWkData.total : null;
+  const swCnt     = (sameWkData && sameWkData !== null) ? sameWkData.pCnt + sameWkData.cCnt : null;
+
+  const diffBadge    = prevTotal !== null ? comparisonText(data.total, prevTotal, false)     : (swTotal !== null ? comparisonText(data.total, swTotal, true) : '');
+  const cntDiffBadge = prevCnt   !== null ? comparisonCountText(totalCnt, prevCnt, false)   : (swCnt   !== null ? comparisonCountText(totalCnt, swCnt, true) : '');
+  const roas = data.adcost ? (data.total / data.adcost).toFixed(2) + 'x' : '—';
+
+  const prevTotalLabel = prevTotal !== null ? '어제 ' + fmt(prevTotal) : (swTotal !== null ? `지난주 같은 요일 ${fmt(swTotal)}` : '비교 데이터 없음');
+  const heroCompLabel  = prevTotal !== null ? '어제 대비 매출' : '지난주 같은 요일 대비';
+  const ref = prevTotal !== null ? prevTotal : swTotal;
+  const heroCompVal = ref !== null ? ((data.total >= ref ? '▲ +' : '▼ -') + Math.abs(data.total - ref).toLocaleString('ko-KR') + '원') : '—';
+  const heroCompCls = ref !== null ? (data.total >= ref ? 'up' : 'red') : '';
+
+  el.innerHTML = `
+    <div class="hero-grid">
+      <div class="hero-metric sales">
+        <div class="metric-label">당일 전체 매출</div>
+        <div class="metric-main">${fmt(data.total)}</div>
+        <div class="metric-sub">개인 <strong style="color:var(--blue)">${fmt(data.personal)}</strong> &nbsp;/&nbsp; 법인 <strong style="color:var(--purple)">${fmt(data.corp)}</strong></div>
+        ${diffBadge}
+      </div>
+      <div class="hero-metric count">
+        <div class="metric-label">당일 발급건수</div>
+        <div class="metric-main">${totalCnt}건</div>
+        <div class="metric-sub">개인 ${data.pCnt}건 (신규 ${data.pNew} · 재발급 ${data.pRepay}) &nbsp;/&nbsp; 법인 ${data.cCnt}건 (신규 ${data.cNew} · 재발급 ${data.cRepay})</div>
+        ${cntDiffBadge}
+      </div>
+    </div>
+    <div class="hero-badges">
+      <div class="hero-badge"><div class="badge-label">${heroCompLabel}</div><div class="badge-value ${heroCompCls}">${heroCompVal}</div><div class="text-muted" style="margin-top:2px">${prevTotalLabel}</div></div>
+      <div class="hero-badge"><div class="badge-label">당일 신규 / 재발급</div><div class="badge-value up">${data.pNew + data.cNew}건 / ${data.pRepay + data.cRepay}건</div><div class="text-muted" style="margin-top:2px">총 ${totalCnt}건</div></div>
+      <div class="hero-badge"><div class="badge-label">당일 광고비</div><div class="badge-value orange">${data.adcost ? fmt(data.adcost) : '—'}</div><div class="text-muted" style="margin-top:2px">5월 누적 17,328,412원</div></div>
+      <div class="hero-badge"><div class="badge-label">당일 ROAS</div><div class="badge-value green">${roas}</div><div class="text-muted" style="margin-top:2px">5월 누적 6.48x</div></div>
+    </div>`;
+}
+
+function renderWeekHero(el, wIdx) {
+  const w = WEEK_DATA[wIdx];
+  const prevW = wIdx > 0 ? WEEK_DATA[wIdx - 1] : null;
+  let diffBadge = '';
+  if (prevW) {
+    const diff = w.total - prevW.total;
+    const cls  = diff >= 0 ? 'up' : 'down';
+    diffBadge = `<span class="comparison-badge ${cls}">지난주보다 ${diff >= 0 ? '▲ +' : '▼ -'}${Math.abs(diff).toLocaleString('ko-KR')}원</span>`;
+  }
+  const roas = w.adcost ? (w.total / w.adcost).toFixed(2) + 'x' : '—';
+  el.innerHTML = `
+    <div class="hero-grid">
+      <div class="hero-metric sales">
+        <div class="metric-label">이번주 합계 매출</div>
+        <div class="metric-main">${fmt(w.total)}</div>
+        <div class="metric-sub">개인 <strong style="color:var(--blue)">${fmt(w.personal)}</strong> &nbsp;/&nbsp; 법인 <strong style="color:var(--purple)">${fmt(w.corp)}</strong></div>
+        ${diffBadge}
+      </div>
+      <div class="hero-metric count"><div class="metric-label">주간 발급 건수</div><div class="metric-main">— 건</div><div class="metric-sub">상세 주차 집계 미산출</div></div>
+    </div>
+    <div class="hero-badges">
+      <div class="hero-badge"><div class="badge-label">지난주 대비 매출</div><div class="badge-value ${prevW ? (w.total >= prevW.total ? 'up' : 'red') : ''}">${prevW ? ((w.total >= prevW.total ? '▲ +' : '▼ -') + Math.abs(w.total - prevW.total).toLocaleString('ko-KR') + '원') : '—'}</div><div class="text-muted" style="margin-top:2px">${prevW ? '지난주 ' + fmt(prevW.total) : '지난주 없음'}</div></div>
+      <div class="hero-badge"><div class="badge-label">개인 매출 비율</div><div class="badge-value up">${((w.personal/w.total)*100).toFixed(1)}%</div><div class="text-muted" style="margin-top:2px">${fmt(w.personal)}</div></div>
+      <div class="hero-badge"><div class="badge-label">주간 광고비</div><div class="badge-value orange">${w.adcost ? fmt(w.adcost) : '미집계'}</div><div class="text-muted" style="margin-top:2px">5월 누적 17,328,412원</div></div>
+      <div class="hero-badge"><div class="badge-label">주간 ROAS</div><div class="badge-value green">${roas}</div><div class="text-muted" style="margin-top:2px">5월 누적 6.48x</div></div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+//  DETAIL TABLES (Channel-based)
+// ═══════════════════════════════════════════════
+
+function renderDetailTables() {
+  const el = document.getElementById('detail-tables');
+  if (viewMode === 'daily') {
+    if (isRangeMode()) renderRangeTables(el, rangeStart, rangeEnd);
+    else               renderDayTables(el, currentDay);
+  } else {
+    renderWeekTables(el, currentWeek);
+  }
+}
+
+function buildChannelTable(sideData, sideLabel, cnt, amt, dateLabel, headerCls) {
+  const { html, totalCnt, totalAmt } = buildAllChannelRows(sideData);
+  return `
+    <div class="detail-card">
+      <div class="detail-card-header ${headerCls}">
+        <div class="dh-title">${sideLabel} 출처별 구성</div>
+        <div class="dh-meta">${cnt}건 · ${fmt(amt)}${dateLabel ? ' · ' + dateLabel : ''}</div>
+      </div>
+      <table class="detail-table">
+        <thead><tr><th style="width:50%">출처</th><th>건수</th><th>매출(원)</th></tr></thead>
+        <tbody>
+          ${html}
+          <tr class="total-row"><td>${sideLabel} 합계</td><td>${totalCnt}건</td><td>${fmt(totalAmt)}</td></tr>
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderDayTables(el, day) {
+  const key  = dateKey(day);
+  const data = DAY_DATA[key];
+
+  if (data === null) {
+    el.innerHTML = `<div class="detail-card" style="grid-column:1/-1;"><div class="no-data-state"><div class="no-data-icon">📭</div><div class="no-data-text">해당 날짜 데이터 없음</div><div class="no-data-sub">2026년 5월 ${day}일은 데이터가 없습니다</div></div></div>`;
+    return;
+  }
+
+  const p    = data ? data.personal : (DAILY_PERSONAL[day-1]||0);
+  const c    = data ? data.corp     : (DAILY_CORPORATE[day-1]||0);
+  const pCnt = data ? data.pCnt : 0;
+  const cCnt = data ? data.cCnt : 0;
+
+  const cd = CHANNEL_DATA[key];
+  if (!cd) {
+    // No channel data — show plain summary
+    el.innerHTML = `
+      <div class="detail-card">
+        <div class="detail-card-header personal"><div class="dh-title">개인 출처별 구성</div><div class="dh-meta">${pCnt}건 · ${fmt(p)}</div></div>
+        <table class="detail-table"><thead><tr><th>출처</th><th>건수</th><th>매출(원)</th></tr></thead>
+        <tbody><tr><td colspan="3" style="text-align:center;color:var(--gray-400);padding:20px;">채널 데이터 없음</td></tr>
+        <tr class="total-row"><td>개인 합계</td><td>${pCnt}건</td><td>${fmt(p)}</td></tr></tbody></table>
+      </div>
+      <div class="detail-card">
+        <div class="detail-card-header corporate"><div class="dh-title">법인 출처별 구성</div><div class="dh-meta">${cCnt}건 · ${fmt(c)}</div></div>
+        <table class="detail-table"><thead><tr><th>출처</th><th>건수</th><th>매출(원)</th></tr></thead>
+        <tbody><tr><td colspan="3" style="text-align:center;color:var(--gray-400);padding:20px;">채널 데이터 없음</td></tr>
+        <tr class="total-row"><td>법인 합계</td><td>${cCnt}건</td><td>${fmt(c)}</td></tr></tbody></table>
+      </div>`;
+    return;
+  }
+
+  el.innerHTML =
+    buildChannelTable(cd.personal,  '개인', pCnt, p, '', 'personal') +
+    buildChannelTable(cd.corporate, '법인', cCnt, c, '', 'corporate');
+}
+
+function renderRangeTables(el, start, end) {
+  const agg = aggregateDayData(start, end);
+  const cd  = aggregateChannelData(start, end);
+  const s   = String(start).padStart(2,'0');
+  const e   = String(end).padStart(2,'0');
+  const dl  = `05-${s}~${e}`;
+
+  el.innerHTML =
+    buildChannelTable(cd.personal,  '개인', agg.pCnt, agg.personal, dl, 'personal') +
+    buildChannelTable(cd.corporate, '법인', agg.cCnt, agg.corp,     dl, 'corporate');
+}
+
+function renderWeekTables(el, wIdx) {
+  const w = WEEK_DATA[wIdx];
+  el.innerHTML = `
+    <div class="detail-card">
+      <div class="detail-card-header personal"><div class="dh-title">개인 채널 주간 합계</div><div class="dh-meta">${w.label} (${w.range}) · ${fmt(w.personal)}</div></div>
+      <table class="detail-table">
+        <thead><tr><th style="width:55%">항목</th><th>광고비</th><th>매출</th></tr></thead>
+        <tbody>
+          <tr class="group-header"><td colspan="3">주간 집계</td></tr>
+          <tr><td>개인 즉시조회 합계 <span class="tag blue">SIGNUP</span></td><td><span style="font-size:10px;color:var(--orange);font-weight:600;">${w.adcost ? fmt(w.adcost) : '미집계'}</span></td><td>${fmt(w.personal)}</td></tr>
+          <tr class="total-row"><td>개인 합계</td><td>${w.adcost ? fmt(w.adcost) : '—'}</td><td>${fmt(w.personal)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="detail-card">
+      <div class="detail-card-header corporate"><div class="dh-title">법인 채널 주간 합계</div><div class="dh-meta">${w.label} (${w.range}) · ${fmt(w.corp)}</div></div>
+      <table class="detail-table">
+        <thead><tr><th style="width:55%">항목</th><th>광고비</th><th>매출</th></tr></thead>
+        <tbody>
+          <tr class="group-header"><td colspan="3">주간 집계</td></tr>
+          <tr><td>법인 가입 합계 <span class="tag purple">CORP</span></td><td>—</td><td>${fmt(w.corp)}</td></tr>
+          <tr class="total-row"><td>법인 합계</td><td>—</td><td>${fmt(w.corp)}</td></tr>
+        </tbody>
+      </table>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+//  BOTTOM SECTION
+// ═══════════════════════════════════════════════
+
+function renderBottomSection() {
+  if (viewMode === 'daily') {
+    if (isRangeMode()) renderBottomRange(rangeStart, rangeEnd);
+    else               renderBottomDay(currentDay);
+  } else {
+    renderBottomWeekly();
+  }
+}
+
+function renderBottomDay(day) {
+  const sd = SIGNUP_DATA[dateKey(day)];
+  if (!sd) {
+    ['signup','personal-instant','corp-7day','reissue'].forEach(id => {
+      document.getElementById('section-' + id).innerHTML = '<div class="no-data-state"><div class="no-data-text">데이터 없음</div></div>';
+    });
+    return;
+  }
+
+  const pNew = sd.pNew, cNew = sd.cNew;
+  const pNewCumul = sd.pNewCumul, cNewCumul = sd.cNewCumul;
+  const uvInstant = sd.uvInstant, pInstantCount = sd.pInstantCount, pConvert = sd.pConvert;
+  const c7day = sd.c7dayDaily, c7conv = sd.c7dayConvert, c6m = sd.c6month, c12m = sd.c12month;
+  const pRT = sd.pReissueTarget, pRC = sd.pReissueComplete;
+  const cRT = sd.cReissueTarget, cRC = sd.cReissueComplete;
+
+  const c7total = (c6m || 0) + (c12m || 0);
+  const c7rate  = c7day > 0 ? ((c7total / c7day) * 100).toFixed(1) : null;
+  const c7rateStatus = c7rate !== null && parseFloat(c7rate) >= 30 ? 'good' : 'monitor';
+
+  const uvToInstant = (uvInstant && pInstantCount) ? ((uvInstant / pInstantCount) * 100).toFixed(1) : null;
+  const uvToSignup  = (uvInstant && pNew)           ? ((uvInstant / pNew) * 100).toFixed(1) : null;
+  const payConvRate = (pInstantCount && pConvert !== null) ? ((pConvert / pInstantCount) * 100).toFixed(1) : null;
+
+  const pReissueRate = (pRT > 0) ? ((pRC / pRT) * 100).toFixed(1) : null;
+  const cReissueRate = (cRT > 0) ? ((cRC / cRT) * 100).toFixed(1) : null;
+
+  // 5월 누적 즉시조회 계산
+  const mUvToInstant = MAY_CUMUL.pInstantCount > 0 ? ((MAY_CUMUL.uvInstant / MAY_CUMUL.pInstantCount) * 100).toFixed(1) : null;
+  const mUvToSignup  = MAY_CUMUL.pNew > 0          ? ((MAY_CUMUL.uvInstant / MAY_CUMUL.pNew) * 100).toFixed(1) : null;
+  const mPayConvRate = MAY_CUMUL.pInstantCount > 0  ? ((MAY_CUMUL.pConvert  / MAY_CUMUL.pInstantCount) * 100).toFixed(1) : null;
+  const mC7total     = MAY_CUMUL.c6month + MAY_CUMUL.c12month;
+  const mC7rate      = MAY_CUMUL.c7dayTotal > 0 ? ((mC7total / MAY_CUMUL.c7dayTotal) * 100).toFixed(1) : null;
+
+  // ① 회원가입
+  document.getElementById('title-signup').innerHTML = '📋 회원가입 현황';
+  document.getElementById('section-signup').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>구분</th><th>5월 누적</th><th>당일</th></tr></thead>
+      <tbody>
+        <tr><td>개인사업자 신규</td><td>${pNewCumul !== null ? pNewCumul + '건' : '—'}</td><td>${pNew !== null ? pNew + '건' : '—'}</td></tr>
+        <tr><td>법인사업자 신규</td><td>${cNewCumul !== null ? cNewCumul + '건' : '—'}</td><td>${cNew !== null ? cNew + '건' : '—'}</td></tr>
+      </tbody>
+    </table>`;
+
+  // ② 즉시조회
+  document.getElementById('title-personal-instant').innerHTML = '👤 즉시조회 현황';
+  document.getElementById('section-personal-instant').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>항목</th><th>5월 누적</th><th>당일</th></tr></thead>
+      <tbody>
+        <tr><td>내부진입 UV (IFDO)</td><td>${MAY_CUMUL.uvInstant.toLocaleString('ko-KR')}</td><td>${uvInstant !== null ? uvInstant : '—'}</td></tr>
+        <tr><td>전체건수</td><td>${MAY_CUMUL.pInstantCount.toLocaleString('ko-KR')}건</td><td>${pInstantCount !== null ? pInstantCount + '건' : '—'}</td></tr>
+        <tr><td>UV대비 조회전환율</td><td>${mUvToInstant !== null ? mUvToInstant + '%' : '—'}</td><td>${uvToInstant !== null ? uvToInstant + '%' : '—'}</td></tr>
+        <tr><td>가입대비 조회전환율</td><td>${mUvToSignup !== null ? mUvToSignup + '%' : '—'}</td><td>${uvToSignup !== null ? uvToSignup + '%' : '—'}</td></tr>
+        <tr><td>결제전환건수</td><td>${MAY_CUMUL.pConvert.toLocaleString('ko-KR')}건</td><td>${pConvert !== null ? pConvert + '건' : '—'}</td></tr>
+        <tr><td>조회대비 결제전환율</td><td>${mPayConvRate !== null ? mPayConvRate + '%' : '—'}</td><td>${payConvRate !== null ? payConvRate + '%' : '—'}</td></tr>
+      </tbody>
+    </table>`;
+
+  // ③ 법인 7일 상품
+  const c6c12Tooltip = (c6m !== null && c12m !== null)
+    ? `<span class="ch-wrap">${c7total}건<span class="ch-info">ⓘ</span>
+        <span class="ch-tooltip"><div class="tt-head">6/12개월 구성</div><ul><li>6개월: ${c6m}건</li><li>12개월: ${c12m}건</li></ul></span></span>`
+    : '—';
+  const mC6c12Tooltip = `<span class="ch-wrap">${mC7total}건<span class="ch-info">ⓘ</span>
+    <span class="ch-tooltip"><div class="tt-head">5월 누적 6/12개월</div><ul><li>6개월: ${MAY_CUMUL.c6month}건</li><li>12개월: ${MAY_CUMUL.c12month}건</li></ul></span></span>`;
+  document.getElementById('title-corp-7day').innerHTML = '🏢 법인 · 7일 상품 현황';
+  document.getElementById('section-corp-7day').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>항목</th><th>5월 누적</th><th>당일</th></tr></thead>
+      <tbody>
+        <tr><td>7일 상품 구매건수</td><td>${MAY_CUMUL.c7dayTotal}건</td><td>${c7day !== null ? c7day + '건' : '—'}</td></tr>
+        <tr><td>법인 6/12개월 상품 구매건수</td><td>${mC6c12Tooltip}</td><td>${c6c12Tooltip}</td></tr>
+        <tr><td>전환율</td><td>${mC7rate !== null ? mC7rate + '%' : '—'}</td><td>${c7rate !== null ? c7rate + '%' : '—'} ${c7rate !== null ? '<span class="status-badge ' + c7rateStatus + '">' + (parseFloat(c7rate) >= 30 ? '양호' : '모니터링') + '</span>' : ''}</td></tr>
+      </tbody>
+    </table>`;
+
+  // ④ 재발급 현황
+  document.getElementById('title-reissue').innerHTML = '🔄 재발급 현황';
+  document.getElementById('section-reissue').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>구분</th><th>대상</th><th>완료</th><th>재발급률</th></tr></thead>
+      <tbody>
+        <tr><td>개인사업자</td><td>${pRT !== null ? pRT + '건' : '—'}</td><td>${pRC !== null ? pRC + '건' : '—'}</td><td>${pReissueRate !== null ? pReissueRate + '%' : '—'}</td></tr>
+        <tr><td>법인사업자</td><td>${cRT !== null ? cRT + '건' : '—'}</td><td>${cRC !== null ? cRC + '건' : '—'}</td><td>${cReissueRate !== null ? cReissueRate + '%' : '—'}</td></tr>
+      </tbody>
+    </table>`;
+}
+
+function renderBottomRange(start, end) {
+  const agg = aggregateSignupData(start, end);
+  const label = `05-${String(start).padStart(2,'0')} ~ 05-${String(end).padStart(2,'0')}`;
+  const spanLabel = `<span style="font-size:11px;font-weight:500;color:var(--blue);">(${label})</span>`;
+
+  if (!agg) {
+    ['signup','personal-instant','corp-7day','reissue'].forEach(id => {
+      document.getElementById('section-' + id).innerHTML = '<div class="no-data-state"><div class="no-data-text">데이터 없음</div></div>';
+    });
+    return;
+  }
+
+  const c7total = agg.c6month + agg.c12month;
+  const c7rate  = agg.c7dayDaily > 0 ? ((c7total / agg.c7dayDaily) * 100).toFixed(1) : null;
+  const c7rateStatus = c7rate !== null && parseFloat(c7rate) >= 30 ? 'good' : 'monitor';
+
+  const uvToInstant = agg.pInstantCount > 0 ? ((agg.uvInstant / agg.pInstantCount) * 100).toFixed(1) : null;
+  const uvToSignup  = agg.pNew > 0          ? ((agg.uvInstant / agg.pNew) * 100).toFixed(1) : null;
+  const payConvRate = agg.pInstantCount > 0  ? ((agg.pConvert  / agg.pInstantCount) * 100).toFixed(1) : null;
+
+  const c6c12Tooltip = `<span class="ch-wrap">${c7total}건<span class="ch-info">ⓘ</span>
+    <span class="ch-tooltip"><div class="tt-head">6/12개월 구성</div><ul><li>6개월: ${agg.c6month}건</li><li>12개월: ${agg.c12month}건</li></ul></span></span>`;
+
+  const rUvToInstant = agg.pInstantCount > 0 ? ((agg.uvInstant / agg.pInstantCount) * 100).toFixed(1) : null;
+  const rUvToSignup  = agg.pNew > 0          ? ((agg.uvInstant / agg.pNew) * 100).toFixed(1) : null;
+  const rPayConvRate = agg.pInstantCount > 0  ? ((agg.pConvert  / agg.pInstantCount) * 100).toFixed(1) : null;
+  const rC7total     = agg.c6month + agg.c12month;
+  const rC7rate      = agg.c7dayDaily > 0 ? ((rC7total / agg.c7dayDaily) * 100).toFixed(1) : null;
+  const rC7rateStatus = rC7rate !== null && parseFloat(rC7rate) >= 30 ? 'good' : 'monitor';
+  const rC6c12Tooltip = `<span class="ch-wrap">${rC7total}건<span class="ch-info">ⓘ</span>
+    <span class="ch-tooltip"><div class="tt-head">6/12개월 구성</div><ul><li>6개월: ${agg.c6month}건</li><li>12개월: ${agg.c12month}건</li></ul></span></span>`;
+  const mC7total2 = MAY_CUMUL.c6month + MAY_CUMUL.c12month;
+  const mC7rate2  = MAY_CUMUL.c7dayTotal > 0 ? ((mC7total2 / MAY_CUMUL.c7dayTotal) * 100).toFixed(1) : null;
+  const mUvToInstant2 = MAY_CUMUL.pInstantCount > 0 ? ((MAY_CUMUL.uvInstant / MAY_CUMUL.pInstantCount) * 100).toFixed(1) : null;
+  const mUvToSignup2  = MAY_CUMUL.pNew > 0           ? ((MAY_CUMUL.uvInstant / MAY_CUMUL.pNew) * 100).toFixed(1) : null;
+  const mPayConvRate2 = MAY_CUMUL.pInstantCount > 0  ? ((MAY_CUMUL.pConvert  / MAY_CUMUL.pInstantCount) * 100).toFixed(1) : null;
+  const mC6c12Tooltip2 = `<span class="ch-wrap">${mC7total2}건<span class="ch-info">ⓘ</span>
+    <span class="ch-tooltip"><div class="tt-head">5월 누적 6/12개월</div><ul><li>6개월: ${MAY_CUMUL.c6month}건</li><li>12개월: ${MAY_CUMUL.c12month}건</li></ul></span></span>`;
+
+  document.getElementById('title-signup').innerHTML = `📋 회원가입 현황 ${spanLabel}`;
+  document.getElementById('section-signup').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>구분</th><th>5월 누적</th><th>기간합계</th></tr></thead>
+      <tbody>
+        <tr><td>개인사업자 신규</td><td>${MAY_CUMUL.pNew}건</td><td>${agg.pNew}건</td></tr>
+        <tr><td>법인사업자 신규</td><td>${MAY_CUMUL.cNew}건</td><td>${agg.cNew}건</td></tr>
+      </tbody>
+    </table>`;
+
+  document.getElementById('title-personal-instant').innerHTML = `👤 즉시조회 현황 ${spanLabel}`;
+  document.getElementById('section-personal-instant').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>항목</th><th>5월 누적</th><th>기간합계</th></tr></thead>
+      <tbody>
+        <tr><td>내부진입 UV (IFDO)</td><td>${MAY_CUMUL.uvInstant.toLocaleString('ko-KR')}</td><td>${agg.uvInstant}</td></tr>
+        <tr><td>전체건수</td><td>${MAY_CUMUL.pInstantCount.toLocaleString('ko-KR')}건</td><td>${agg.pInstantCount}건</td></tr>
+        <tr><td>UV대비 조회전환율</td><td>${mUvToInstant2 !== null ? mUvToInstant2 + '%' : '—'}</td><td>${rUvToInstant !== null ? rUvToInstant + '%' : '—'}</td></tr>
+        <tr><td>가입대비 조회전환율</td><td>${mUvToSignup2 !== null ? mUvToSignup2 + '%' : '—'}</td><td>${rUvToSignup !== null ? rUvToSignup + '%' : '—'}</td></tr>
+        <tr><td>결제전환건수</td><td>${MAY_CUMUL.pConvert.toLocaleString('ko-KR')}건</td><td>${agg.pConvert}건</td></tr>
+        <tr><td>조회대비 결제전환율</td><td>${mPayConvRate2 !== null ? mPayConvRate2 + '%' : '—'}</td><td>${rPayConvRate !== null ? rPayConvRate + '%' : '—'}</td></tr>
+      </tbody>
+    </table>`;
+
+  document.getElementById('title-corp-7day').innerHTML = `🏢 법인 · 7일 상품 현황 ${spanLabel}`;
+  document.getElementById('section-corp-7day').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>항목</th><th>5월 누적</th><th>기간합계</th></tr></thead>
+      <tbody>
+        <tr><td>7일 상품 구매건수</td><td>${MAY_CUMUL.c7dayTotal}건</td><td>${agg.c7dayDaily}건</td></tr>
+        <tr><td>법인 6/12개월 상품 구매건수</td><td>${mC6c12Tooltip2}</td><td>${rC6c12Tooltip}</td></tr>
+        <tr><td>전환율</td><td>${mC7rate2 !== null ? mC7rate2 + '%' : '—'}</td><td>${rC7rate !== null ? rC7rate + '%' : '—'} <span class="status-badge ${rC7rateStatus}">${parseFloat(rC7rate||0) >= 30 ? '양호' : '모니터링'}</span></td></tr>
+      </tbody>
+    </table>`;
+
+  document.getElementById('title-reissue').innerHTML = `🔄 재발급 현황 ${spanLabel}`;
+  document.getElementById('section-reissue').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>구분</th><th>대상</th><th>완료</th><th>재발급률</th></tr></thead>
+      <tbody>
+        <tr><td>개인사업자</td><td>${agg.pReissueTarget}건</td><td>${agg.pReissueComplete}건</td><td>${agg.pReissueRate}%</td></tr>
+        <tr><td>법인사업자</td><td>${agg.cReissueTarget}건</td><td>${agg.cReissueComplete}건</td><td>${agg.cReissueRate}%</td></tr>
+      </tbody>
+    </table>`;
+}
+
+function renderBottomWeekly() {
+  const w = WEEK_DATA[currentWeek];
+  const wMayC7total = MAY_CUMUL.c6month + MAY_CUMUL.c12month;
+  const wMayC7rate  = MAY_CUMUL.c7dayTotal > 0 ? ((wMayC7total / MAY_CUMUL.c7dayTotal) * 100).toFixed(1) : null;
+  const wMayUvToInstant = MAY_CUMUL.pInstantCount > 0 ? ((MAY_CUMUL.uvInstant / MAY_CUMUL.pInstantCount) * 100).toFixed(1) : null;
+  const wMayUvToSignup  = MAY_CUMUL.pNew > 0           ? ((MAY_CUMUL.uvInstant / MAY_CUMUL.pNew) * 100).toFixed(1) : null;
+  const wMayPayConv     = MAY_CUMUL.pInstantCount > 0  ? ((MAY_CUMUL.pConvert  / MAY_CUMUL.pInstantCount) * 100).toFixed(1) : null;
+  const wMayC6c12 = `<span class="ch-wrap">${wMayC7total}건<span class="ch-info">ⓘ</span><span class="ch-tooltip"><div class="tt-head">5월 누적 6/12개월</div><ul><li>6개월: ${MAY_CUMUL.c6month}건</li><li>12개월: ${MAY_CUMUL.c12month}건</li></ul></span></span>`;
+
+  document.getElementById('title-signup').innerHTML = '📋 회원가입 현황';
+  document.getElementById('section-signup').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>구분</th><th>5월 누적</th><th>${w.label}</th></tr></thead>
+      <tbody>
+        <tr><td>개인사업자 신규</td><td>${MAY_CUMUL.pNew}건</td><td>—</td></tr>
+        <tr><td>법인사업자 신규</td><td>${MAY_CUMUL.cNew}건</td><td>—</td></tr>
+      </tbody>
+    </table>`;
+
+  document.getElementById('title-personal-instant').innerHTML = '👤 즉시조회 현황';
+  document.getElementById('section-personal-instant').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>항목</th><th>5월 누적</th><th>${w.label}</th></tr></thead>
+      <tbody>
+        <tr><td>내부진입 UV (IFDO)</td><td>${MAY_CUMUL.uvInstant.toLocaleString('ko-KR')}</td><td>—</td></tr>
+        <tr><td>전체건수</td><td>${MAY_CUMUL.pInstantCount.toLocaleString('ko-KR')}건</td><td>—</td></tr>
+        <tr><td>UV대비 조회전환율</td><td>${wMayUvToInstant !== null ? wMayUvToInstant + '%' : '—'}</td><td>—</td></tr>
+        <tr><td>가입대비 조회전환율</td><td>${wMayUvToSignup !== null ? wMayUvToSignup + '%' : '—'}</td><td>—</td></tr>
+        <tr><td>결제전환건수</td><td>${MAY_CUMUL.pConvert.toLocaleString('ko-KR')}건</td><td>—</td></tr>
+        <tr><td>조회대비 결제전환율</td><td>${wMayPayConv !== null ? wMayPayConv + '%' : '—'}</td><td>—</td></tr>
+      </tbody>
+    </table>`;
+
+  document.getElementById('title-corp-7day').innerHTML = '🏢 법인 · 7일 상품 현황';
+  document.getElementById('section-corp-7day').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>항목</th><th>5월 누적</th><th>${w.label}</th></tr></thead>
+      <tbody>
+        <tr><td>7일 상품 구매건수</td><td>${MAY_CUMUL.c7dayTotal}건</td><td>—</td></tr>
+        <tr><td>법인 6/12개월 상품 구매건수</td><td>${wMayC6c12}</td><td>—</td></tr>
+        <tr><td>전환율</td><td>${wMayC7rate !== null ? wMayC7rate + '%' : '—'}</td><td>—</td></tr>
+      </tbody>
+    </table>`;
+
+  document.getElementById('title-reissue').innerHTML = '🔄 재발급 현황';
+  document.getElementById('section-reissue').innerHTML = `
+    <table class="info-table">
+      <thead><tr><th>구분</th><th>대상</th><th>완료</th><th>재발급률</th></tr></thead>
+      <tbody>
+        <tr><td>개인사업자</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>법인사업자</td><td>—</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>`;
+}
+
+// ═══════════════════════════════════════════════
+//  CHART
+// ═══════════════════════════════════════════════
+
+function buildChartConfig(mode) {
+  const isWeekly  = mode === 'weekly';
+  const labels    = isWeekly ? ['1주차(1-7)','2주차(8-14)','3주차(15-21)','4주차(22-28)','5주차(29-31)'] : Array.from({length:31}, (_,i) => `${i+1}일`);
+  const personal  = isWeekly ? WEEKLY_PERSONAL  : DAILY_PERSONAL;
+  const corporate = isWeekly ? WEEKLY_CORPORATE : DAILY_CORPORATE;
+  const hlIdx     = isWeekly ? currentWeek : currentDay - 1;
+
+  let pColors, cColors;
+  if (!isWeekly && isRangeMode()) {
+    pColors = personal.map((_,i)  => { const d = i+1; return (d >= rangeStart && d <= rangeEnd) ? 'rgba(37,99,235,1.0)' : 'rgba(37,99,235,0.35)'; });
+    cColors = corporate.map((_,i) => { const d = i+1; return (d >= rangeStart && d <= rangeEnd) ? 'rgba(139,92,246,1.0)' : 'rgba(139,92,246,0.35)'; });
+  } else {
+    pColors = personal.map((_,i)  => i === hlIdx ? 'rgba(37,99,235,1.0)'  : 'rgba(37,99,235,0.60)');
+    cColors = corporate.map((_,i) => i === hlIdx ? 'rgba(139,92,246,1.0)' : 'rgba(139,92,246,0.60)');
+  }
+
+  return {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label:'개인', data:personal,  backgroundColor:pColors, borderRadius:isWeekly?5:3, borderSkipped:false, stack:'s' },
+      { label:'법인', data:corporate, backgroundColor:cColors, borderRadius:isWeekly?5:3, borderSkipped:false, stack:'s' }
+    ]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 400, easing:'easeInOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor:'#1e293b', titleColor:'#f8fafc', bodyColor:'#cbd5e1', padding:12, cornerRadius:8,
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('ko-KR')}원`,
+            footer: items => `합계: ${items.reduce((s,i)=>s+i.parsed.y,0).toLocaleString('ko-KR')}원`
+          }
+        }
+      },
+      scales: {
+        x: { stacked:true, grid:{display:false}, ticks:{font:{family:'Pretendard',size:isWeekly?12:10}, color:'#94a3b8', maxRotation:isWeekly?0:45} },
+        y: { stacked:true, grid:{color:'#f1f5f9'}, border:{display:false},
+             ticks:{font:{family:'Pretendard',size:11}, color:'#94a3b8',
+                    callback: v => v>=1000000 ? (v/1000000).toFixed(0)+'M' : v>=1000 ? (v/1000).toFixed(0)+'K' : v} }
+      }
+    }
+  };
+}
+
+function switchChart(mode) {
+  chartMode = mode;
+  document.getElementById('btn-weekly').classList.toggle('active', mode === 'weekly');
+  document.getElementById('btn-daily').classList.toggle('active',  mode === 'daily');
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('salesChart'), buildChartConfig(mode));
+}
+
+function refreshChartHighlight() {
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('salesChart'), buildChartConfig(chartMode));
+}
+
+// ═══════════════════════════════════════════════
+//  MASTER RENDER
+// ═══════════════════════════════════════════════
+
+function renderAll() {
+  renderHero();
+  renderDetailTables();
+  renderBottomSection();
+  refreshChartHighlight();
+  updateNavDisplay();
+}
+
+updateNavDisplay();
+renderAll();
+switchChart('weekly');
+</script>
+</body>
+</html>
